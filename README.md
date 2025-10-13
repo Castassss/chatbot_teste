@@ -19,20 +19,31 @@ Chatbot em Python que simula um “digital twin” de uma pessoa com base nos da
 │ │ └── ruben.json
 │ │
 │ ├── app/
+│ │ ├── database/
+│ │ │ ├── db.py # Gere a ligação à base de dados
+│ │ │ └── load_db_profiles.py # Funções para Visualizar, Criar, Atualizar e Apagar perfis na base de dados
+│ │ │
 │ │ ├── models/
-│ │ │ └── profile.py # Modelos Pydantic para validação dos perfis
+│ │ │ └── profile.py # Modelos SQLAlchemy para a tabela "profiles"
 │ │ │
 │ │ ├── routers/ # Rotas principais da API
 │ │ │ ├── chat.py # Endpoint /chat — interação com os gêmeos digitais
 │ │ │ ├── profile.py # Endpoint /profiles — CRUD de perfis
 │ │ │ └── web.py # Endpoint /web — interface HTML simples
 │ │ │
+│ │ └── schemas/
+│ │ │ ├── chat.py Modelos Pydantic para validação do chatbot
+│ │ │ ├── profile.py Modelos Pydantic para validação dos perfis
+| | |
 │ │ └── services/
 | | | └── chatbot.py # Lógica do chatbot e geração de prompts personalizados
 │ │ │
 │ │ └── utils/
+| | | ├── auth.py # Autenticação
 | | | ├── llm_interface.py # Interface com o modelo Ollama (execução do LLM)
 │ │ | └── load_profiles.py # Carregamento automático de perfis JSON
+│ 
+├── smart_db_setup.py # Setup inicial da Base de dados e respetivas tabelas e dados
 ├── poetry.lock
 ├── pyproject.toml
 └── README.md
