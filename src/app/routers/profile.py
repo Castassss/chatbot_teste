@@ -3,7 +3,7 @@ from typing import List, Dict
 from src.app.schemas.profile import ProfileCreate, ProfileUpdate, ProfileOut, ProfileBaseSchema, Experience
 from src.app.utils.auth import verify_token
 from sqlalchemy.orm import Session
-from src.app.database.db import SessionLocal
+from src.app.database.db import get_db
 from src.app.models.profile import Profile
 from src.app.database.load_bd_profiles import (
     get_profile_by_name, 
@@ -14,14 +14,6 @@ from src.app.database.load_bd_profiles import (
 )
 
 router = APIRouter(prefix="/profiles", tags=["Profiles"])
-
-# Dependency para obter sessão DB
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
 
 @router.get("/", response_model=list[str])
 def list_profiles(db: Session = Depends(get_db)):
@@ -81,4 +73,5 @@ def delete_profile(nome: str, db: Session = Depends(get_db)):
     deleted = db_delete_profile(db, nome)
     if not deleted:
         raise HTTPException(status_code=404, detail="Perfil não encontrado.")
-    return {"msg": f"Perfil '{nome}' apagado com sucesso."}
+    # Para status 204, não devemos retornar nenhum conteúdo
+    return
