@@ -32,8 +32,8 @@ RUN poetry config virtualenvs.create false \
 # Copy application code
 COPY . .
 
-# Make startup script executable
-RUN chmod +x start.sh
+# Fix line endings and make startup script executable
+RUN sed -i 's/\r$//' start.sh && chmod +x start.sh
 
 # Create non-root user for security
 RUN adduser --disabled-password --gecos '' appuser && \
