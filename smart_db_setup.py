@@ -12,20 +12,47 @@ import psycopg2
 from psycopg2 import sql
 from psycopg2.extensions import ISOLATION_LEVEL_AUTOCOMMIT
 
-# Add src to path so we can import our modules
-src_path = Path(__file__).parent / "src"
-sys.path.insert(0, str(src_path))
+# Add paths to handle both local and Docker execution
+current_dir = Path(__file__).parent
+src_dir = current_dir / "src"
 
-# Database configuration
-DB_USER = "chatbot_user"
-DB_PASSWORD = "chatbot_user"
-DB_HOST = "localhost"
-DB_PORT = 5432
-DB_NAME = "digital_twin"
+# Add all necessary paths
+sys.path.insert(0, str(current_dir))  # For Docker
+sys.path.insert(0, str(src_dir))      # For local execution
+
+# Try to add the app directory specifically
+app_dir = src_dir / "app"
+if app_dir.exists():
+    sys.path.insert(0, str(app_dir.parent))  # Add src to sys.path
+
+def safe_import_db():
+    """Safely import database modules with fallback paths"""
+    try:
+        from app.database.db import engine, Base, SessionLocal
+        from app.models.profile import Profile
+        return engine, Base, SessionLocal, Profile
+    except ImportError:
+        try:
+            # Try with src prefix
+            from src.app.database.db import engine, Base, SessionLocal
+            from src.app.models.profile import Profile
+            return engine, Base, SessionLocal, Profile
+        except ImportError as e:
+            print(f"❌ Failed to import database modules: {e}")
+            print(f"   Current working directory: {os.getcwd()}")
+            print(f"   Python path: {sys.path[:3]}...")
+            raise
+
+# Database configuration - use environment variables for Docker compatibility
+DB_USER = os.getenv("DB_USER", "chatbot_user")
+DB_PASSWORD = os.getenv("DB_PASSWORD", "chatbot_user") 
+DB_HOST = os.getenv("DB_HOST", "localhost")
+DB_PORT = int(os.getenv("DB_PORT", "5432"))
+DB_NAME = os.getenv("DB_NAME", "digital_twin")
 
 # Admin credentials (change if different)
-ADMIN_USER = "postgres"
-ADMIN_PASSWORD = os.getenv("POSTGRES_PASSWORD", "ruben")  # Replace YOUR_ACTUAL_PASSWORD_HERE with your pgAdmin password
+ADMIN_USER = os.getenv("POSTGRES_USER", "postgres")
+ADMIN_PASSWORD = os.getenv("POSTGRES_PASSWORD", "ruben")  # Update for your local password
 
 def check_database_exists():
     """Check if the database and user already exist"""
@@ -122,7 +149,7 @@ def create_user_and_database():
 def check_tables_exist():
     """Check if tables already exist in the database"""
     try:
-        from app.database.db import engine
+        engine, Base, SessionLocal, Profile = safe_import_db()
         from sqlalchemy import text
         
         with engine.connect() as connection:
@@ -144,8 +171,7 @@ def create_tables():
     print("📋 Setting up database tables...")
     
     try:
-        from app.database.db import engine, Base
-        from app.models.profile import Profile  # Import to register the model
+        engine, Base, SessionLocal, Profile = safe_import_db()
         from sqlalchemy import text
         
         print("   • Importing models...")
@@ -208,8 +234,7 @@ def create_tables():
 def check_profiles_exist():
     """Check if profiles are already loaded in the database"""
     try:
-        from app.database.db import SessionLocal
-        from app.models.profile import Profile
+        engine, Base, SessionLocal, Profile = safe_import_db()
         
         db = SessionLocal()
         profile_count = db.query(Profile).count()
@@ -225,8 +250,7 @@ def load_profiles():
     print("👥 Loading profile data...")
     
     try:
-        from app.database.db import SessionLocal
-        from app.models.profile import Profile
+        engine, Base, SessionLocal, Profile = safe_import_db()
         
         db = SessionLocal()
         
@@ -287,8 +311,7 @@ def show_database_status():
     print("\n📊 Database Status:")
     
     try:
-        from app.database.db import SessionLocal, engine
-        from app.models.profile import Profile
+        engine, Base, SessionLocal, Profile = safe_import_db()
         
         # Show connection info
         print(f"   🔗 Connection: {DB_USER}@{DB_HOST}:{DB_PORT}/{DB_NAME}")
