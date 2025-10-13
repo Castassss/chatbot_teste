@@ -3,11 +3,12 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
 from contextlib import contextmanager
 
-DB_USER="chatbot_user"
-DB_PASSWORD="chatbot_user"
-DB_HOST="localhost"
-DB_PORT=5432
-DB_NAME="digital_twin"
+# Database configuration with environment variable support
+DB_USER = os.getenv("DB_USER", "chatbot_user")
+DB_PASSWORD = os.getenv("DB_PASSWORD", "chatbot_user")
+DB_HOST = os.getenv("DB_HOST", "localhost")
+DB_PORT = int(os.getenv("DB_PORT", "5432"))
+DB_NAME = os.getenv("DB_NAME", "digital_twin")
 
 SQLALCHEMY_DATABASE_URL = f"postgresql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
 
