@@ -67,14 +67,12 @@ services:
     networks:
       - chatbot_network
     restart: unless-stopped
-    # Uncomment if you have GPU support
-    # deploy:
-    #   resources:
-    #     reservations:
-    #       devices:
-    #         - driver: nvidia
-    #           count: 1
-    #           capabilities: [gpu]
+    entrypoint: ["/bin/sh", "-c"]
+    command: >
+      "ollama serve & 
+      sleep 5 && 
+      ollama pull llama3.2:3b &&
+      wait"
 
 networks:
   chatbot_network:
