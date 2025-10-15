@@ -33,6 +33,7 @@ def get_chat_page(db: Session = Depends(get_db)):
     <head>
         <title>Digital Twin Chat</title>
         <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
         <style>
             @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&family=Roboto:wght@300;400;500;700&display=swap');
             
@@ -192,6 +193,14 @@ def get_chat_page(db: Session = Depends(get_db)):
                 min-height: 100vh;
                 display: flex;
                 flex-direction: column;
+                font-family: 'Orbitron', 'Roboto', sans-serif;
+                background: var(--gradient-bg);
+                background-size: 400% 400%;
+                animation: gradientBG 15s ease infinite;
+                color: var(--text-light);
+                min-height: 100vh;
+                display: flex;
+                flex-direction: column;
             }
 
             .container {
@@ -207,6 +216,24 @@ def get_chat_page(db: Session = Depends(get_db)):
                 padding: 20px 0;
                 position: fixed;
                 width: 100%;
+                top: 0;
+                z-index: 100;
+                border-bottom: 1px solid rgba(0, 255, 242, 0.2);
+                box-shadow: 0 0 20px rgba(0, 255, 242, 0.2);
+            }
+
+            .header h1 {
+                color: var(--text-light);
+                text-align: center;
+                font-size: 2.5em;
+                font-weight: 700;
+                letter-spacing: 3px;
+                margin: 0;
+                text-transform: uppercase;
+                background: linear-gradient(45deg, var(--primary-color), var(--accent-color));
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+                animation: pulse 2s infinite;
                 top: 0;
                 z-index: 100;
                 border-bottom: 1px solid rgba(0, 255, 242, 0.2);
@@ -300,7 +327,41 @@ def get_chat_page(db: Session = Depends(get_db)):
                     transparent 100%);
                 transform: translateX(-100%);
                 transition: transform 0.5s;
+                transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+                border: 1px solid rgba(0, 255, 242, 0.2);
+                backdrop-filter: blur(10px);
+                position: relative;
+                overflow: hidden;
             }
+
+            .profile-card::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: linear-gradient(45deg, 
+                    transparent 0%, 
+                    rgba(0, 255, 242, 0.1) 50%, 
+                    transparent 100%);
+                transform: translateX(-100%);
+                transition: transform 0.5s;
+            }
+
+            .profile-card:hover {
+                animation: cardHover 0.5s forwards;
+                border-color: var(--primary-color);
+                box-shadow: 0 0 30px var(--glow-color);
+            }
+
+            .profile-card:hover::before {
+                transform: translateX(100%);
+            }
+
+            .profile-card img {
+                width: 150px;
+                height: 150px;
 
             .profile-card:hover {
                 animation: cardHover 0.5s forwards;
@@ -734,6 +795,10 @@ def get_chat_page(db: Session = Depends(get_db)):
                             pessoa: currentProfile,
                             pergunta: message 
                         })
+                        body: JSON.stringify({ 
+                            pessoa: currentProfile,
+                            pergunta: message 
+                        })
                     });
 
                     if (!response.ok) {
@@ -743,9 +808,13 @@ def get_chat_page(db: Session = Depends(get_db)):
                     const data = await response.json();
                     hideTypingIndicator();
                     
+                    hideTypingIndicator();
+                    
                     if (data.resposta) {
                         addMessage('bot', data.resposta);
+                        addMessage('bot', data.resposta);
                     } else {
+                        addMessage('bot', 'Desculpa, ocorreu um erro ao processar a mensagem.');
                         addMessage('bot', 'Desculpa, ocorreu um erro ao processar a mensagem.');
                     }
                 } catch (error) {
