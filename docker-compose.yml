@@ -30,6 +30,8 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: chatbot_api
+    env_file:
+      - .env
     environment:
       - DB_HOST=postgres
       - DB_PORT=5432
@@ -37,7 +39,6 @@ services:
       - DB_USER=chatbot_user
       - DB_PASSWORD=chatbot_user
       - POSTGRES_PASSWORD=chatbot_user
-      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
     ports:
       - "8000:8000"
     depends_on:

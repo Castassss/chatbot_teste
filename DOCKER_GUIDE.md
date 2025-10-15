@@ -22,10 +22,7 @@ Two services:
 
 ## Environment Setup
 
-Create a `.env` file in the project root:
-```bash
-GOOGLE_API_KEY=your_google_api_key_here
-```
+**O arquivo `.env` já está configurado no projeto com as variáveis de ambiente necessárias.**
 
 ## Quick Start
 
@@ -130,7 +127,7 @@ curl -X POST "http://localhost:8000/chat/" \
 ## Production Notes
 
 1. **Change default passwords** in docker-compose.yml
-2. **Use environment files** for secrets
+2. **Update API keys** in the `.env` file as needed
 3. **Configure SSL** for HTTPS
 4. **Set resource limits** for containers
 

@@ -59,11 +59,6 @@ docs/
 .coverage
 htmlcov/
 
-# Environment variables (security)
-.env
-.env.local
-.env.*.local
-
 # Node modules (if any)
 node_modules/
 

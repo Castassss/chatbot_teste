@@ -30,6 +30,9 @@ RUN poetry config virtualenvs.create false \
     && poetry install --only=main --no-root \
     && rm -rf $POETRY_CACHE_DIR
 
+# Copy environment file first
+COPY .env ./
+
 # Copy application code
 COPY . .
 

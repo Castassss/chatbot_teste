@@ -82,14 +82,9 @@ Este script irá automaticamente:
 
 ## 🔑 Configurar API Key do Gemini
 
-**Edite o arquivo `.env` e adicione sua API key:**
-```bash
-GOOGLE_API_KEY=sua_api_key_aqui
-```
+**O arquivo `.env` já contém a configuração da API key do Gemini.**
 
-Para obter uma API key, visite: https://ai.google.dev/
-
-**Importante:** O arquivo `.env` é ignorado pelo Git para proteger sua API key.
+Para obter uma nova API key (se necessário), visite: https://ai.google.dev/
 
 ## Correr Projeto
 
