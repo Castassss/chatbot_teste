@@ -40,7 +40,7 @@ Chatbot em Python que simula um “digital twin” de uma pessoa com base nos da
 │ │ │
 │ │ └── utils/
 | | | ├── auth.py # Autenticação
-| | | ├── llm_interface.py # Interface com o modelo Ollama (execução do LLM)
+| | | ├── langchain_interface.py # Interface com o modelo Gemini (execução do LLM)
 │ │ | └── load_profiles.py # Carregamento automático de perfis JSON
 │ 
 ├── smart_db_setup.py # Setup inicial da Base de dados e respetivas tabelas e dados
@@ -80,11 +80,16 @@ Este script irá automaticamente:
 
 **Nota:** Pode executar este comando várias vezes com segurança. Se a base de dados já existir, apenas verificará o estado.
 
-## 🦙 Instalar o modelo **Llama 3.2 (3B)**
+## 🔑 Configurar API Key do Gemini
 
+**Edite o arquivo `.env` e adicione sua API key:**
 ```bash
-ollama pull llama3.2:3b
+GOOGLE_API_KEY=sua_api_key_aqui
 ```
+
+Para obter uma API key, visite: https://ai.google.dev/
+
+**Importante:** O arquivo `.env` é ignorado pelo Git para proteger sua API key.
 
 ## Correr Projeto
 

@@ -1,51 +1,36 @@
 import os
-from langchain_ollama import ChatOllama
+from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.prompts import PromptTemplate
-import requests
 
 
-class LangChainOllamaInterface:
-    """Interface simplificada para usar Ollama através do LangChain"""
+class LangChainGeminiInterface:
+    """Interface simplificada para usar Gemini através do LangChain"""
     
-    def __init__(self, model: str = "llama3.2:3b"):
+    def __init__(self, model: str = "gemini-2.5-flash"):
         self.model = model
-        self.base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+        self.api_key = os.getenv("GOOGLE_API_KEY")
         self.dev_mock = os.getenv("DEV_MOCK_LLM", "0").lower() in ("1", "true", "yes")
         self._llm = None
     
-    def _get_llm(self) -> ChatOllama:
-        """Inicializa e retorna a instância do ChatOllama"""
+    def _get_llm(self) -> ChatGoogleGenerativeAI:
+        """Inicializa e retorna a instância do ChatGoogleGenerativeAI"""
         if self._llm is None:
-            self._llm = ChatOllama(
+            if not self.api_key:
+                raise ValueError("GOOGLE_API_KEY não configurada. Configure a variável de ambiente GOOGLE_API_KEY.")
+            
+            self._llm = ChatGoogleGenerativeAI(
                 model=self.model,
-                base_url=self.base_url,
+                google_api_key=self.api_key,
                 temperature=0.1,
                 top_p=0.3,
-                repeat_penalty=1.2,
-                num_predict=256,
+                max_tokens=256,
             )
         return self._llm
-    
-    def _check_ollama_availability(self) -> tuple[bool, str]:
-        """Verifica se o Ollama está disponível"""
-        try:
-            response = requests.get(f"{self.base_url}/api/tags", timeout=5)
-            return response.status_code == 200, "OK" if response.status_code == 200 else "Ollama não disponível"
-            
-        except requests.exceptions.ConnectionError:
-            return False, f"Não foi possível conectar ao Ollama em {self.base_url}"
-        except Exception as e:
-            return False, f"Erro ao verificar Ollama: {e}"
     
     def query_with_template(self, template: str, **kwargs) -> str:
         """Executa uma query usando um template de prompt"""
         if self.dev_mock:
             return f"[MOCK] Resposta simulada para template: {template[:100]}..."
-        
-        # Verificar disponibilidade do Ollama
-        is_available, message = self._check_ollama_availability()
-        if not is_available:
-            return f"[ERRO] {message}"
         
         try:
             llm = self._get_llm()
