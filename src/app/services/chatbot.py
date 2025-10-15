@@ -1,4 +1,4 @@
-from src.app.utils.langchain_interface import LangChainOllamaInterface
+from src.app.utils.langchain_interface import LangChainGeminiInterface
 from src.app.utils.prompts import DigitalTwinPrompts
 from src.app.schemas.profile import ProfileBaseSchema as ProfileBase
 from src.app.schemas.chat import ChatMessage
@@ -6,9 +6,9 @@ from typing import List
 
 
 class DigitalTwinChatbot:
-    def __init__(self, profile: ProfileBase, model: str = "llama3.2:3b"):
+    def __init__(self, profile: ProfileBase, model: str = "gemini-2.5-flash"):
         self.profile = profile
-        self.llm_interface = LangChainOllamaInterface(model=model)
+        self.llm_interface = LangChainGeminiInterface(model=model)
         self.prompts = DigitalTwinPrompts()
         # Armazenamento temporário de conversas por pessoa (em memória)
         self._conversations = {}

@@ -37,7 +37,7 @@ services:
       - DB_USER=chatbot_user
       - DB_PASSWORD=chatbot_user
       - POSTGRES_PASSWORD=chatbot_user
-      - OLLAMA_BASE_URL=http://ollama:11434
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
     ports:
       - "8000:8000"
     depends_on:
@@ -55,30 +55,10 @@ services:
       retries: 3
       start_period: 40s
 
-  # Ollama (Optional - for local LLM)
-  ollama:
-    image: ollama/ollama:latest
-    container_name: chatbot_ollama
-    ports:
-      - "11434:11434"
-    volumes:
-      - ollama_data:/root/.ollama
-    networks:
-      - chatbot_network
-    restart: unless-stopped
-    entrypoint: ["/bin/sh", "-c"]
-    command: >
-      "ollama serve & 
-      sleep 5 && 
-      ollama pull llama3.2:3b &&
-      wait"
-
 networks:
   chatbot_network:
     driver: bridge
 
 volumes:
   postgres_data:
-    driver: local
-  ollama_data:
     driver: local

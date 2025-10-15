@@ -3,7 +3,10 @@ from src.app.routers.chat import router as chat
 from src.app.routers.profile import router as profile
 from src.app.routers.web import web_router
 from fastapi.middleware.cors import CORSMiddleware
+from dotenv import load_dotenv
 
+# Carregar variáveis de ambiente do arquivo .env
+load_dotenv()
 
 app = FastAPI(title="Digital Twin Chatbot API")
 

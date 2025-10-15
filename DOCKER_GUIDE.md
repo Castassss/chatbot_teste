@@ -6,6 +6,7 @@ This guide explains how to run the chatbot project using Docker and Docker Compo
 
 - **Docker Desktop** - Download from https://www.docker.com/products/docker-desktop/
 - **Docker Compose** (included with Docker Desktop)
+- **Google API Key** - For Gemini AI integration
 
 Verify installation:
 ```bash
@@ -15,27 +16,25 @@ docker-compose --version
 
 ## Architecture
 
-Three services:
+Two services:
 - **PostgreSQL Database** - Stores profiles and chat data
-- **FastAPI Application** - Web service (port 8000)
-- **Ollama LLM** - AI language model service
+- **FastAPI Application** - Web service (port 8000) with Gemini AI integration
+
+## Environment Setup
+
+Create a `.env` file in the project root:
+```bash
+GOOGLE_API_KEY=your_google_api_key_here
+```
 
 ## Quick Start
 
-### Option 1: Full Stack (with AI)
+### Run the Complete Stack
 ```bash
 docker-compose up --build
 ```
-- Complete functionality with AI
-- Requires ~4GB RAM
-- First run takes 5-10 minutes (downloads AI model)
-
-### Option 2: Development (without AI)
-```bash
-docker-compose -f docker-compose.fast.yml up --build
-```
-- Faster startup, less memory
-- AI features disabled
+- Complete functionality with Gemini AI
+- Requires Google API Key
 
 ### Access Application
 - **Web Interface**: http://localhost:8000/web
@@ -70,7 +69,7 @@ docker-compose down -v
 docker-compose restart
 
 # Restart specific service
-docker-compose restart app
+docker-compose restart chatbot_app
 
 # Check status
 docker-compose ps
@@ -99,17 +98,11 @@ docker-compose restart db
 ```
 
 ### Out of Memory
-- Ensure Docker has 4GB+ RAM allocated
-- Use fast configuration: `docker-compose -f docker-compose.fast.yml up`
+- Ensure Docker has adequate RAM allocated
 
-### AI Model Issues
-```bash
-# Check Ollama logs
-docker-compose logs ollama
-
-# Manual model download
-docker-compose exec ollama ollama pull llama3.2:3b
-```
+### API Configuration Issues
+- Verify GOOGLE_API_KEY environment variable is set
+- Check application logs: `docker-compose logs chatbot_app`
 
 ## API Usage
 
@@ -129,9 +122,10 @@ curl -X POST "http://localhost:8000/chat/" \
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `POSTGRES_DB` | chatbot | Database name |
-| `POSTGRES_USER` | chatbot | Database user |
-| `POSTGRES_PASSWORD` | chatbot123 | Database password |
+| `POSTGRES_DB` | digital_twin | Database name |
+| `POSTGRES_USER` | chatbot_user | Database user |
+| `POSTGRES_PASSWORD` | chatbot_user | Database password |
+| `GOOGLE_API_KEY` | - | Google Gemini API Key (required) |
 
 ## Production Notes
 
