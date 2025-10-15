@@ -6,23 +6,36 @@ from src.app.database.load_bd_profiles import get_all_profiles
 
 web_router = APIRouter(prefix="/web", tags=["web"])
 
-@web_router.get("/", response_class=HTMLResponse)
-def get_chat_page(db: Session = Depends(get_db)):
-    profiles = get_all_profiles(db)
-    
-    profile_cards_html = ""
-    profile_colors = {}
+def generate_profile_data(profiles):
+    """Gera dados dos perfis com cores padronizadas"""
     default_colors = ['00fff2', '7700ff', 'ff00d4', 'ff0066', 'a6ff00', '00ff88', '9d00ff', 'ff3864']
+    
+    profile_data = []
+    profile_colors = {}
     
     for i, profile in enumerate(profiles):
         color = default_colors[i % len(default_colors)]
         profile_colors[profile.nome.lower()] = color
-        
+        profile_data.append({
+            "nome": profile.nome,
+            "color": color
+        })
+    
+    return profile_data, profile_colors
+
+@web_router.get("/", response_class=HTMLResponse)
+def get_chat_page(db: Session = Depends(get_db)):
+    profiles = get_all_profiles(db)
+    
+    profile_data, profile_colors = generate_profile_data(profiles)
+    
+    profile_cards_html = ""
+    for profile_info in profile_data:
         profile_cards_html += f'''
-            <div class="profile-card" onclick="selectProfile('{profile.nome.lower()}')">
-                <img src="https://ui-avatars.com/api/?name={profile.nome}&background={color}&color=ffffff&size=200" alt="{profile.nome}">
-                <h3>{profile.nome}</h3>
-                <p class="profile-description">Digital Twin do {profile.nome}</p>
+            <div class="profile-card" onclick="selectProfile('{profile_info['nome'].lower()}')">
+                <img src="https://ui-avatars.com/api/?name={profile_info['nome']}&background={profile_info['color']}&color=ffffff&size=200" alt="{profile_info['nome']}">
+                <h3>{profile_info['nome']}</h3>
+                <p class="profile-description">Digital Twin do {profile_info['nome']}</p>
             </div>'''
     
     profile_colors_js = str(profile_colors).replace("'", '"')
@@ -32,8 +45,6 @@ def get_chat_page(db: Session = Depends(get_db)):
     <html>
     <head>
         <title>Digital Twin Chat</title>
-        <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
-        <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
         <style>
             @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&family=Roboto:wght@300;400;500;700&display=swap');
             
@@ -119,7 +130,7 @@ def get_chat_page(db: Session = Depends(get_db)):
                 border-radius: 50%;
                 border: 3px solid rgba(255, 255, 255, 0.2);
                 cursor: pointer;
-                transition: all 0.3s ease;
+                transition: all var(--transition-speed);
                 position: relative;
                 overflow: hidden;
                 box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
@@ -135,7 +146,7 @@ def get_chat_page(db: Session = Depends(get_db)):
                 background: inherit;
                 filter: brightness(1.2);
                 opacity: 0;
-                transition: opacity 0.3s ease;
+                transition: opacity var(--transition-speed);
             }
 
             .theme-button:hover {
@@ -193,14 +204,6 @@ def get_chat_page(db: Session = Depends(get_db)):
                 min-height: 100vh;
                 display: flex;
                 flex-direction: column;
-                font-family: 'Orbitron', 'Roboto', sans-serif;
-                background: var(--gradient-bg);
-                background-size: 400% 400%;
-                animation: gradientBG 15s ease infinite;
-                color: var(--text-light);
-                min-height: 100vh;
-                display: flex;
-                flex-direction: column;
             }
 
             .container {
@@ -216,24 +219,6 @@ def get_chat_page(db: Session = Depends(get_db)):
                 padding: 20px 0;
                 position: fixed;
                 width: 100%;
-                top: 0;
-                z-index: 100;
-                border-bottom: 1px solid rgba(0, 255, 242, 0.2);
-                box-shadow: 0 0 20px rgba(0, 255, 242, 0.2);
-            }
-
-            .header h1 {
-                color: var(--text-light);
-                text-align: center;
-                font-size: 2.5em;
-                font-weight: 700;
-                letter-spacing: 3px;
-                margin: 0;
-                text-transform: uppercase;
-                background: linear-gradient(45deg, var(--primary-color), var(--accent-color));
-                -webkit-background-clip: text;
-                -webkit-text-fill-color: transparent;
-                animation: pulse 2s infinite;
                 top: 0;
                 z-index: 100;
                 border-bottom: 1px solid rgba(0, 255, 242, 0.2);
@@ -269,7 +254,7 @@ def get_chat_page(db: Session = Depends(get_db)):
                 font-size: 14px;
                 text-transform: uppercase;
                 letter-spacing: 1px;
-                transition: all 0.3s ease;
+                transition: all var(--transition-speed);
                 backdrop-filter: blur(10px);
             }
 
@@ -302,7 +287,7 @@ def get_chat_page(db: Session = Depends(get_db)):
             }
 
             .profile-card {
-                background: rgba(10, 10, 31, 0.6);
+                background: var(--card-bg);
                 border-radius: 20px;
                 padding: 30px;
                 text-align: center;
@@ -327,41 +312,7 @@ def get_chat_page(db: Session = Depends(get_db)):
                     transparent 100%);
                 transform: translateX(-100%);
                 transition: transform 0.5s;
-                transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-                border: 1px solid rgba(0, 255, 242, 0.2);
-                backdrop-filter: blur(10px);
-                position: relative;
-                overflow: hidden;
             }
-
-            .profile-card::before {
-                content: '';
-                position: absolute;
-                top: 0;
-                left: 0;
-                width: 100%;
-                height: 100%;
-                background: linear-gradient(45deg, 
-                    transparent 0%, 
-                    rgba(0, 255, 242, 0.1) 50%, 
-                    transparent 100%);
-                transform: translateX(-100%);
-                transition: transform 0.5s;
-            }
-
-            .profile-card:hover {
-                animation: cardHover 0.5s forwards;
-                border-color: var(--primary-color);
-                box-shadow: 0 0 30px var(--glow-color);
-            }
-
-            .profile-card:hover::before {
-                transform: translateX(100%);
-            }
-
-            .profile-card img {
-                width: 150px;
-                height: 150px;
 
             .profile-card:hover {
                 animation: cardHover 0.5s forwards;
@@ -381,7 +332,7 @@ def get_chat_page(db: Session = Depends(get_db)):
                 border: 3px solid transparent;
                 background: linear-gradient(45deg, var(--primary-color), var(--accent-color));
                 padding: 3px;
-                transition: all 0.3s ease;
+                transition: all var(--transition-speed);
             }
 
             .profile-card:hover img {
@@ -407,7 +358,7 @@ def get_chat_page(db: Session = Depends(get_db)):
                 font-size: 1em;
                 margin-top: 10px;
                 font-family: 'Roboto', sans-serif;
-                transition: all 0.3s ease;
+                transition: all var(--transition-speed);
             }
 
             .profile-card:hover .profile-description {
@@ -426,7 +377,7 @@ def get_chat_page(db: Session = Depends(get_db)):
                 display: flex;
                 flex-direction: column;
                 height: calc(100vh - 100px);
-                background: rgba(10, 10, 31, 0.6);
+                background: var(--card-bg);
                 border-radius: 20px;
                 overflow: hidden;
                 border: 1px solid rgba(0, 255, 242, 0.2);
@@ -552,7 +503,7 @@ def get_chat_page(db: Session = Depends(get_db)):
 
             .chat-input textarea {
                 flex-grow: 1;
-                background: rgba(10, 10, 31, 0.6);
+                background: var(--card-bg);
                 border: 1px solid rgba(0, 255, 242, 0.2);
                 border-radius: 15px;
                 padding: 15px 20px;
@@ -561,7 +512,7 @@ def get_chat_page(db: Session = Depends(get_db)):
                 font-family: 'Roboto', sans-serif;
                 resize: none;
                 height: 50px;
-                transition: all 0.3s ease;
+                transition: all var(--transition-speed);
                 backdrop-filter: blur(5px);
             }
 
@@ -579,7 +530,7 @@ def get_chat_page(db: Session = Depends(get_db)):
                 border-radius: 15px;
                 padding: 0 30px;
                 cursor: pointer;
-                transition: all 0.3s ease;
+                transition: all var(--transition-speed);
                 display: flex;
                 align-items: center;
                 justify-content: center;
@@ -795,10 +746,6 @@ def get_chat_page(db: Session = Depends(get_db)):
                             pessoa: currentProfile,
                             pergunta: message 
                         })
-                        body: JSON.stringify({ 
-                            pessoa: currentProfile,
-                            pergunta: message 
-                        })
                     });
 
                     if (!response.ok) {
@@ -808,119 +755,65 @@ def get_chat_page(db: Session = Depends(get_db)):
                     const data = await response.json();
                     hideTypingIndicator();
                     
-                    hideTypingIndicator();
-                    
                     if (data.resposta) {
                         addMessage('bot', data.resposta);
-                        addMessage('bot', data.resposta);
                     } else {
-                        addMessage('bot', 'Desculpa, ocorreu um erro ao processar a mensagem.');
                         addMessage('bot', 'Desculpa, ocorreu um erro ao processar a mensagem.');
                     }
                 } catch (error) {
                     hideTypingIndicator();
-                    addMessage('bot', 'Desculpa, ocorreu um erro ao processar a mensagem. Verifica se o servidor está a funcionar.');
+                    addMessage('bot', 'Erro ao enviar a pergunta. Tenta novamente.');
+                    console.error('Erro:', error);
                 }
-            }
-
-            // Handle enter key in textarea
-            document.getElementById('messageInput').addEventListener('keypress', function(e) {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    sendMessage();
-                }
-            });
-
-            let currentTheme = 'cyberpunk';
-
-            function setTheme(theme) {
-                document.body.classList.remove(`theme-${currentTheme}`);
-                document.body.classList.add(`theme-${theme}`);
-                currentTheme = theme;
-
-                document.querySelectorAll('.theme-button').forEach(btn => {
-                    btn.classList.remove('active');
-                });
-                document.querySelector(`.theme-${theme}-btn`).classList.add('active');
-
-                localStorage.setItem('preferred-theme', theme);
             }
 
             function resetChat() {
-                const chatMessages = document.getElementById('chatMessages');
-                chatMessages.innerHTML = `
+                const messagesDiv = document.getElementById('chatMessages');
+                messagesDiv.innerHTML = `
                     <div class="typing-indicator">
                         <span></span>
                         <span></span>
                         <span></span>
                     </div>
                 `;
-                
-                document.getElementById('messageInput').value = '';
-                hideTypingIndicator();
             }
 
             function showProfileSelection() {
-                loadProfiles();
-                
+                currentProfile = null;
                 document.getElementById('profileSelection').style.display = 'grid';
                 document.getElementById('chatInterface').style.display = 'none';
                 document.getElementById('backButton').style.display = 'none';
-                resetChat();
-                currentProfile = null;
             }
 
-            async function loadProfiles() {
-                try {
-                    const response = await fetch('/web/profiles-data');
-                    const data = await response.json();
-                    
-                    const profileSelection = document.getElementById('profileSelection');
-                    profileSelection.innerHTML = '';
-                    
-                    data.profiles.forEach(profile => {
-                        const profileCard = document.createElement('div');
-                        profileCard.className = 'profile-card';
-                        profileCard.onclick = () => selectProfile(profile.nome.toLowerCase());
-                        
-                        profileCard.innerHTML = `
-                            <img src="https://ui-avatars.com/api/?name=${profile.nome}&background=${profile.color}&color=ffffff&size=200" alt="${profile.nome}">
-                            <h3>${profile.nome}</h3>
-                            <p class="profile-description">Digital Twin do ${profile.nome}</p>
-                        `;
-                        
-                        profileSelection.appendChild(profileCard);
-                    });
-                    
-                    const colors = {};
-                    data.profiles.forEach(profile => {
-                        colors[profile.nome.toLowerCase()] = profile.color;
-                    });
-                    window.profileColors = colors;
-                    
-                } catch (error) {
-                    console.error('Erro ao carregar perfis:', error);
-                }
-            }
-
-            document.addEventListener('DOMContentLoaded', () => {
-                loadProfiles();
+            function setTheme(theme) {
+                document.body.className = `theme-${theme}`;
                 
-                const savedTheme = localStorage.getItem('preferred-theme') || 'cyberpunk';
-                setTheme(savedTheme);
-
-                const themeNames = {
-                    'cyberpunk': 'Tema Cyberpunk',
-                    'sunset': 'Tema Sunset',
-                    'aurora': 'Tema Aurora',
-                    'quantum': 'Tema Quantum',
-                    'fusion': 'Tema Fusion'
-                };
-
+                // Atualiza botões ativos
                 document.querySelectorAll('.theme-button').forEach(btn => {
-                    const themeName = btn.classList[1].replace('theme-', '').replace('-btn', '');
-                    btn.title = themeNames[themeName] || themeName;
+                    btn.classList.remove('active');
                 });
+                document.querySelector(`.theme-${theme}-btn`).classList.add('active');
+                
+                // Salva tema no localStorage
+                localStorage.setItem('selectedTheme', theme);
+            }
+
+            // Carrega tema salvo
+            document.addEventListener('DOMContentLoaded', function() {
+                const savedTheme = localStorage.getItem('selectedTheme') || 'cyberpunk';
+                setTheme(savedTheme);
+                
+                // Adiciona evento de Enter no textarea
+                const messageInput = document.getElementById('messageInput');
+                messageInput.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        sendMessage();
+                    }
+                });
+                
+                // Define profileColors globalmente
+                window.profileColors = """ + profile_colors_js + """;
             });
         </script>
     </body>
@@ -931,14 +824,5 @@ def get_chat_page(db: Session = Depends(get_db)):
 @web_router.get("/profiles-data")
 def get_profiles_data(db: Session = Depends(get_db)):
     profiles = get_all_profiles(db)
-    default_colors = ['00fff2', '7700ff', 'ff00d4', 'ff0066', 'a6ff00', '00ff88', '9d00ff', 'ff3864']
-    
-    profile_data = []
-    for i, profile in enumerate(profiles):
-        color = default_colors[i % len(default_colors)]
-        profile_data.append({
-            "nome": profile.nome,
-            "color": color
-        })
-    
+    profile_data, _ = generate_profile_data(profiles)
     return {"profiles": profile_data}
