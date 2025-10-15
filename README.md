@@ -1,66 +1,103 @@
 # Digital Twin Chatbot
 
-![Platform](https://img.shields.io/badge/platform-Windows-blue)
+![Platform](https://img.shields.io/badge/platform-Cross--Platform-blue)
 ![Language](https://img.shields.io/badge/language-Python-lightgrey)
+![Docker](https://img.shields.io/badge/Docker-Supported-blue)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.118+-green)
 
-Chatbot em Python que simula um “digital twin” de uma pessoa com base nos dados do perfil dessa pessoa.
+Chatbot em Python que simula um "digital twin" de uma pessoa com base nos dados do perfil dessa pessoa. O projeto utiliza FastAPI, PostgreSQL e integração com Google Gemini AI.
 
 
-# Estrutura do Projeto
+## 🏗️ Estrutura do Projeto
+
 ```text
 .
-├── api.py # Ponto de entrada da aplicação FastAPI
+├── README.md                    # Documentação principal
+├── DOCKER_GUIDE.md             # Guia completo para Docker
+├── pyproject.toml              # Configuração Poetry e dependências
+├── docker-compose.yml          # Orquestração dos serviços
+├── Dockerfile                  # Imagem da aplicação
+├── init-db.sql                 # Script de inicialização do banco
+├── smart_db_setup.py           # Setup da base de dados
+├── start.sh                    # Script de inicialização Docker
 │
 ├── src/
-│ ├── profiles/ # Perfis JSON dos digitais twins
-│ │ ├── joao.json
-│ │ ├── luis.json
-│ │ ├── mafalda.json
-│ │ └── ruben.json
-│ │
-│ ├── app/
-│ │ ├── database/
-│ │ │ ├── db.py # Gere a ligação à base de dados
-│ │ │ └── load_db_profiles.py # Funções para Visualizar, Criar, Atualizar e Apagar perfis na base de dados
-│ │ │
-│ │ ├── models/
-│ │ │ └── profile.py # Modelos SQLAlchemy para a tabela "profiles"
-│ │ │
-│ │ ├── routers/ # Rotas principais da API
-│ │ │ ├── chat.py # Endpoint /chat — interação com os gêmeos digitais
-│ │ │ ├── profile.py # Endpoint /profiles — CRUD de perfis
-│ │ │ └── web.py # Endpoint /web — interface HTML simples
-│ │ │
-│ │ └── schemas/
-│ │ │ ├── chat.py Modelos Pydantic para validação do chatbot
-│ │ │ ├── profile.py Modelos Pydantic para validação dos perfis
-| | |
-│ │ └── services/
-| | | └── chatbot.py # Lógica do chatbot e geração de prompts personalizados
-│ │ │
-│ │ └── utils/
-| | | ├── auth.py # Autenticação
-| | | ├── langchain_interface.py # Interface com o modelo Gemini (execução do LLM)
-│ │ | └── load_profiles.py # Carregamento automático de perfis JSON
-│ 
-├── smart_db_setup.py # Setup inicial da Base de dados e respetivas tabelas e dados
-├── poetry.lock
-├── pyproject.toml
-└── README.md
-
+│   ├── api.py                  # Ponto de entrada da aplicação FastAPI
+│   │
+│   ├── profiles/               # Perfis JSON dos digitais twins
+│   │   ├── joao.json
+│   │   ├── luis.json
+│   │   ├── mafalda.json
+│   │   └── ruben.json
+│   │
+│   └── app/
+│       ├── database/
+│       │   ├── __init__.py
+│       │   ├── db.py           # Gestão da ligação à base de dados
+│       │   └── load_bd_profiles.py # CRUD operations para perfis
+│       │
+│       ├── models/
+│       │   ├── __init__.py
+│       │   └── profile.py      # Modelos SQLAlchemy
+│       │
+│       ├── routers/            # Endpoints da API
+│       │   ├── __init__.py
+│       │   ├── chat.py         # /chat - interação com digital twins
+│       │   ├── profile.py      # /profiles - CRUD de perfis
+│       │   └── web.py          # /web - interface HTML
+│       │
+│       ├── schemas/            # Modelos Pydantic para validação
+│       │   ├── __init__.py
+│       │   ├── chat.py
+│       │   └── profile.py
+│       │
+│       ├── services/
+│       │   ├── __init__.py
+│       │   └── chatbot.py      # Lógica do chatbot
+│       │
+│       └── utils/
+│           ├── __init__.py
+│           ├── auth.py         # Autenticação
+│           ├── langchain_interface.py # Interface Gemini AI
+│           ├── load_profiles.py # Carregamento de perfis JSON
+│           └── prompts.py      # Templates de prompts
+│
+└── tests/                      # Testes automatizados
+    ├── __init__.py
+    ├── conftest.py
+    ├── test_crud_profiles.py
+    ├── test_db_connection.py
+    └── test_endpoint_profiles.py
 ```
 
-# Requisitos
-- **Python** 3.10+
+## 🚀 Opções de Execução
+
+### 🐳 Opção 1: Docker (Recomendado)
+
+**Executar com Docker Compose:**
+```bash
+docker-compose up --build
+```
+
+**Acessar a aplicação:**
+- **Interface Web**: http://localhost:8000/web
+- **Documentação da API**: http://localhost:8000/docs
+
+> 📖 Para instruções detalhadas sobre Docker, consulte [DOCKER_GUIDE.md](DOCKER_GUIDE.md)
+
+### 🐍 Opção 2: Desenvolvimento Local
+
+## Requisitos
+- **Python** 3.9+
 - **Poetry**
 - **PostgreSQL** (servidor local ou remoto)
 
-## Instalar dependências com o Poetry
+### 1. Instalar Dependências
 ```bash
 poetry install
 ```
 
-## 🗄️ Configurar Base de Dados PostgreSQL
+### 2. 🗄️ Configurar Base de Dados PostgreSQL
 
 **Antes de executar o projeto, é necessário configurar a base de dados:**
 
@@ -80,19 +117,18 @@ Este script irá automaticamente:
 
 **Nota:** Pode executar este comando várias vezes com segurança. Se a base de dados já existir, apenas verificará o estado.
 
-## 🔑 Configurar API Key do Gemini
+### 3. 🔑 Configurar API Key do Gemini
 
 **O arquivo `.env` já contém a configuração da API key do Gemini.**
 
 Para obter uma nova API key (se necessário), visite: https://ai.google.dev/
 
-## Correr Projeto
-
-**Após configurar a base de dados:**
+### 4. Executar a Aplicação
 
 ```bash
 poetry run uvicorn src.api:app --reload
 ```
-## Aceder ao Chat na Web
-http://localhost:8000/web
 
+### 5. Acessar a Aplicação
+- **Interface Web**: http://localhost:8000/web
+- **Documentação da API**: http://localhost:8000/docs
