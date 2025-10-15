@@ -38,7 +38,6 @@ services:
       - DB_PASSWORD=chatbot_user
       - POSTGRES_PASSWORD=chatbot_user
       - OLLAMA_BASE_URL=http://ollama:11434
-      - DOCKER_ENVIRONMENT=true
     ports:
       - "8000:8000"
     depends_on:

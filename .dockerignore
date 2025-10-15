@@ -14,7 +14,7 @@ env.bak/
 venv.bak/
 
 # Poetry
-poetry.lock
+# poetry.lock should be included for deterministic builds
 
 # IDE
 .vscode/

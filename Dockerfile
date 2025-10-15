@@ -11,12 +11,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     POETRY_VENV_IN_PROJECT=1 \
     POETRY_CACHE_DIR=/tmp/poetry_cache
 
-# Install system dependencies
+# Install system dependencies (minimal for reduced packages)
 RUN apt-get update && apt-get install -y \
     build-essential \
     curl \
     postgresql-client \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && apt-get clean
 
 # Install Poetry
 RUN pip install poetry

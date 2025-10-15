@@ -1,7 +1,6 @@
 from fastapi import APIRouter, HTTPException, Depends
 from sqlalchemy.orm import Session
 from src.app.services.chatbot import DigitalTwinChatbot
-from src.app.utils.llm_interface import query_ollama
 from src.app.schemas.chat import ChatRequest, ChatResponse
 from src.app.schemas.profile import ProfileBaseSchema, Experience
 from src.app.database.db import SessionLocal
@@ -45,7 +44,12 @@ def chat_with_twin(req: ChatRequest, db: Session = Depends(get_db)):
     
     person = ProfileBaseSchema(**profile_data)
     chatbot = DigitalTwinChatbot(person)
-    prompt = chatbot.build_prompt(req.pergunta)
-    resposta = query_ollama(prompt)
+    
+    # Chat simples com memória
+    resposta, historico = chatbot.chat(req.pergunta)
 
-    return ChatResponse(pessoa=person.nome, resposta=resposta)
+    return ChatResponse(
+        pessoa=person.nome, 
+        resposta=resposta, 
+        historico=historico
+    )

@@ -1,29 +1,50 @@
-from src.app.utils.llm_interface import query_ollama
+from src.app.utils.langchain_interface import LangChainOllamaInterface
+from src.app.utils.prompts import DigitalTwinPrompts
 from src.app.schemas.profile import ProfileBaseSchema as ProfileBase
+from src.app.schemas.chat import ChatMessage
+from typing import List
+
 
 class DigitalTwinChatbot:
-    def __init__(self, profile: ProfileBase):
+    def __init__(self, profile: ProfileBase, model: str = "llama3.2:3b"):
         self.profile = profile
+        self.llm_interface = LangChainOllamaInterface(model=model)
+        self.prompts = DigitalTwinPrompts()
+        # Armazenamento temporário de conversas por pessoa (em memória)
+        self._conversations = {}
 
-    def build_prompt(self, user_input: str) -> str:
-        """
-        Cria o contexto que será enviado ao modelo com base nos dados do perfil.
-        """
-        context_parts = [
-            f"Nome: {self.profile.nome}",
-            f"Idade: {self.profile.idade}" if self.profile.idade else "",
-            f"Formação: {self.profile.formacao}" if self.profile.formacao else "",
-            f"Experiência: {self.profile.experiencia}" if self.profile.experiencia else "",
-            f"Habilidades: {', '.join(self.profile.habilidades)}" if self.profile.habilidades else "",
-            f"Objetivos: {self.profile.objetivos}" if self.profile.objetivos else "",
-            f"Hobbies: {', '.join(self.profile.hobbies)}" if self.profile.hobbies else ""
-        ]
-        context = "\n".join([c for c in context_parts if c])
-
-        prompt = (
-            f"Tu és {self.profile.nome}, e vais responder às perguntas como se fosses essa pessoa.\n"
-            f"Abaixo estão informações sobre ti:\n{context}\n\n"
-            f"Pergunta: {user_input}\n"
-            f"Resposta:"
-        )
-        return prompt
+    def chat(self, user_input: str) -> tuple[str, List[ChatMessage]]:
+        person_name = self.profile.nome
+        
+        # Obter ou criar histórico da conversa para esta pessoa
+        if person_name not in self._conversations:
+            self._conversations[person_name] = []
+        
+        conversation_history = self._conversations[person_name]
+        
+        # Preparar contexto
+        template = self.prompts.get_chat_template()
+        context = self.prompts.format_profile_context(self.profile)
+        
+        # Adicionar histórico e pergunta atual ao contexto
+        context["historico_conversa"] = self.prompts.format_conversation_history(conversation_history)
+        context["pergunta"] = user_input
+        
+        # Obter resposta do LLM
+        resposta = self.llm_interface.query_with_template(template.template, **context)
+        
+        # Adicionar nova interação ao histórico
+        conversation_history.append(ChatMessage(role="user", content=user_input))
+        conversation_history.append(ChatMessage(role="assistant", content=resposta))
+        
+        # Limitar histórico para evitar crescimento excessivo (últimas 20 mensagens)
+        if len(conversation_history) > 20:
+            self._conversations[person_name] = conversation_history[-20:]
+        
+        return resposta, self._conversations[person_name]
+    
+    def get_conversation_history(self, person_name: str = None) -> List[ChatMessage]:
+        """Obter histórico de uma conversa"""
+        if person_name is None:
+            person_name = self.profile.nome
+        return self._conversations.get(person_name, [])
