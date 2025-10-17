@@ -321,6 +321,6 @@ def get_all_tools(user_name: str = None) -> list[Tool]:
     """Retorna todas as tools disponíveis para o agent."""
     return [
         create_web_search_tool(),
-        create_health_tool(user_name),     # 👈 tool de saúde abrangente (inclui sono, passos, etc.)
+        create_health_tool(user_name),     # tool de saúde abrangente (inclui sono, passos, etc.)
         create_workout_tool(user_name),    # 👈 tool de treinos com suporte a utilizador específico
     ]
