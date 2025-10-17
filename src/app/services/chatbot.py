@@ -1,5 +1,6 @@
 from src.app.utils.langchain_interface import LangChainGeminiInterface
 from src.app.utils.prompts import DigitalTwinPrompts
+from src.app.utils.tools import get_all_tools
 from src.app.schemas.profile import ProfileBaseSchema as ProfileBase
 from src.app.schemas.chat import ChatMessage
 from typing import List
@@ -8,7 +9,9 @@ from typing import List
 class DigitalTwinChatbot:
     def __init__(self, profile: ProfileBase, model: str = "gemini-2.5-flash"):
         self.profile = profile
-        self.llm_interface = LangChainGeminiInterface(model=model)
+        # Usar sempre tools - o agent decide quando usar
+        tools = get_all_tools()
+        self.llm_interface = LangChainGeminiInterface(model=model, tools=tools)
         self.prompts = DigitalTwinPrompts()
         # Armazenamento temporário de conversas por pessoa (em memória)
         self._conversations = {}
@@ -22,16 +25,11 @@ class DigitalTwinChatbot:
         
         conversation_history = self._conversations[person_name]
         
-        # Preparar contexto
-        template = self.prompts.get_chat_template()
-        context = self.prompts.format_profile_context(self.profile)
+        # Construir contexto usando o método centralizado em DigitalTwinPrompts
+        context_str = self.prompts.build_agent_context(self.profile, conversation_history)
         
-        # Adicionar histórico e pergunta atual ao contexto
-        context["historico_conversa"] = self.prompts.format_conversation_history(conversation_history)
-        context["pergunta"] = user_input
-        
-        # Obter resposta do LLM
-        resposta = self.llm_interface.query_with_template(template.template, **context)
+        # Usar agent - ele decide automaticamente quando fazer web search
+        resposta = self.llm_interface.query_with_agent(context_str, user_input)
         
         # Adicionar nova interação ao histórico
         conversation_history.append(ChatMessage(role="user", content=user_input))

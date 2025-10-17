@@ -8,6 +8,9 @@ from src.app.database.load_bd_profiles import get_profile_by_name
 
 router = APIRouter(prefix="/chat", tags=["Chat"])
 
+# Cache global para manter instâncias dos chatbots por perfil
+_chatbot_cache = {}
+
 # Dependency para obter sessão DB
 def get_db():
     db = SessionLocal()
@@ -43,9 +46,15 @@ def chat_with_twin(req: ChatRequest, db: Session = Depends(get_db)):
     }
     
     person = ProfileBaseSchema(**profile_data)
-    chatbot = DigitalTwinChatbot(person)
     
-    # Chat simples com memória
+    # Usar cache para manter instância do chatbot e preservar histórico
+    profile_key = req.pessoa.lower()
+    if profile_key not in _chatbot_cache:
+        _chatbot_cache[profile_key] = DigitalTwinChatbot(person)
+    
+    chatbot = _chatbot_cache[profile_key]
+    
+    # Chat com memória preservada
     resposta, historico = chatbot.chat(req.pergunta)
 
     return ChatResponse(

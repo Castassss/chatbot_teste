@@ -4,11 +4,13 @@ from src.app.routers.profile import router as profile
 from src.app.routers.web import web_router
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
+from fastapi.staticfiles import StaticFiles
 
-# Carregar variáveis de ambiente do arquivo .env
 load_dotenv()
 
 app = FastAPI(title="Digital Twin Chatbot API")
+
+app.mount("/static", StaticFiles(directory="src/static"), name="static")
 
 app.add_middleware(
     CORSMiddleware,

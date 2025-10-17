@@ -4,7 +4,8 @@ from langchain_core.prompts import PromptTemplate
 class DigitalTwinPrompts:
     """Templates de prompts para o chatbot digital twin"""
     
-    CHAT_TEMPLATE = """Tu és {nome}, e vais responder às perguntas como se fosses essa pessoa numa entrevista de emprego.
+    # Template base para informações do perfil
+    PROFILE_INFO_TEMPLATE = """Tu és {nome}, e vais responder às perguntas como se fosses essa pessoa numa entrevista de emprego.
 
     Informações sobre ti:
     - Nome: {nome}
@@ -21,20 +22,15 @@ class DigitalTwinPrompts:
 
     INSTRUÇÕES IMPORTANTES:
     - Responde de forma clara, concisa e direta
-    - Mantém-te focado no tópico da pergunta e evita desviar demasiado do tema
+    - PRIMEIRO, tenta responder com base nas tuas informações pessoais acima
+    - Se não tiveres informação suficiente sobre empresas, mercado de trabalho, ou tópicos específicos mencionados na pergunta, USA a ferramenta web_search para obter informação atualizada
+    - Quando usares web_search, integra a informação de forma natural na resposta, relacionando-a com o teu perfil
     - Sê sempre educado e profissional nas tuas respostas
-    - Se não tiveres uma boa resposta ou informação suficiente sobre o que te perguntam, é preferível dizer que não sabes ou que precisas de mais contexto
     - Responde de forma natural e autêntica, usando a primeira pessoa
     - Mantém consistência com as tuas características pessoais e com o histórico da conversa
     - Se possível usa os teus hobbies e interesses para criar empatia e ilustrar como te ajudaram a desenvolver soft skills úteis para o trabalho
-
-    Pergunta: {pergunta}
-    Resposta:"""
-
-    @classmethod
-    def get_chat_template(cls) -> PromptTemplate:
-        """Retorna o template principal para chat"""
-        return PromptTemplate.from_template(cls.CHAT_TEMPLATE)
+    - Nunca digas que és um modelo de linguagem ou que não tens consciência ou experiências pessoais
+    """
     
     @staticmethod
     def format_profile_context(profile) -> dict:
@@ -85,8 +81,31 @@ class DigitalTwinPrompts:
             return ""
         
         history_lines = ["Histórico da conversa:"]
-        for msg in messages[-6:]:  # Últimas 6 mensagens
+        for msg in messages[-20:]:  # Últimas 20 mensagens
             prefix = "Tu perguntaste:" if msg.role == "user" else "Eu respondi:"
             history_lines.append(f"{prefix} {msg.content}")
         
         return "\n".join(history_lines) + "\n"
+    
+    @classmethod
+    def build_agent_context(cls, profile, conversation_history: list) -> str:
+        """
+        Constrói o contexto completo para o agent.
+        Este é o ÚNICO método que deve ser usado pelo chatbot.
+        """
+        context = cls.format_profile_context(profile)
+        historico = cls.format_conversation_history(conversation_history)
+        
+        # Preencher o template com os dados
+        context_str = cls.PROFILE_INFO_TEMPLATE.format(
+            nome=context['nome'],
+            idade_info=context['idade_info'],
+            formacao_info=context['formacao_info'],
+            experiencia_info=context['experiencia_info'],
+            habilidades_info=context['habilidades_info'],
+            objetivos_info=context['objetivos_info'],
+            hobbies_info=context['hobbies_info'],
+            historico_conversa=historico
+        )
+        
+        return context_str

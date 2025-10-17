@@ -43,6 +43,7 @@ def get_chat_page(db: Session = Depends(get_db)):
     <html>
     <head>
         <title>Digital Twin Chat</title>
+        <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
         <style>
             :root {
@@ -155,7 +156,7 @@ def get_chat_page(db: Session = Depends(get_db)):
                 max-width: 800px;
                 margin: 0 auto;
                 width: 100%;
-                height: 100vh;
+                height: 85vh;
                 display: flex;
                 flex-direction: column;
             }
@@ -317,15 +318,7 @@ def get_chat_page(db: Session = Depends(get_db)):
                         Novo Chat
                     </button>
                 </div>
-
                 <div class="sidebar-nav">
-                    <div class="nav-section">
-                        <div class="nav-title">Histórico de Chats</div>
-                        <div id="chatHistory">
-                            <!-- Chat history items will be added here -->
-                        </div>
-                    </div>
-
                     <div class="nav-section">
                         <div class="nav-title">Digital Twins</div>
                         """ + profile_options_html + """
@@ -394,7 +387,7 @@ def get_chat_page(db: Session = Depends(get_db)):
                 });
 
                 resetChat();
-                addMessage('bot', `Olá! Eu sou o Digital Twin do ${profile}. Como posso ajudar?`);
+                addMessage('bot', `Olá! Chamo-me ${profile}. É um prazer estar aqui!`);
                 addChatToHistory(profile);
             }
 
