@@ -314,7 +314,7 @@ def create_workout_tool(user_name: str = None) -> Tool:
 
 
 # --------------------------------------------------------
-# 🧰 Registry of All Tools
+# Registry of All Tools
 # --------------------------------------------------------
 
 def get_all_tools(user_name: str = None) -> list[Tool]:
