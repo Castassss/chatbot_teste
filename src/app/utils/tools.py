@@ -202,7 +202,7 @@ def create_health_tool(user_name: str = None) -> Tool:
 
 
 # --------------------------------------------------------
-# 🏃‍♀️ Workout Tool
+# Workout Tool
 # --------------------------------------------------------
 
 def create_workout_tool(user_name: str = None) -> Tool:
