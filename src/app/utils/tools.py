@@ -43,7 +43,352 @@ def parse_days_input(value: Any, default: int = 30) -> int:
 
 
 # --------------------------------------------------------
-# 🕸️ Web Search Tool
+# Universal Health Query Tool
+# --------------------------------------------------------
+
+def create_universal_health_query_tool(user_name: str = None) -> Tool:
+    """Cria tool universal que responde a QUALQUER pergunta específica sobre dados de saúde."""
+    
+    def _universal_health_query(question: str) -> str:
+        """Converte pergunta em linguagem natural para query SQL e retorna resposta específica."""
+        try:
+            # Determine the database path
+            if os.name == 'nt':  # Windows
+                project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
+                db_path = os.path.join(project_root, "digital_twin.duckdb")
+            else:  # Linux/Docker
+                db_path = "/data/digital_twin.duckdb"
+            
+            con = duckdb.connect(db_path, read_only=True)
+            current_user = (user_name or "joao").lower()
+            question_lower = question.lower()
+            
+            # Parse dates from questions
+            date_patterns = [
+                r'(\d{1,2})[/-](\d{1,2})[/-](\d{4})',  # DD/MM/YYYY or DD-MM-YYYY
+                r'(\d{4})[/-](\d{1,2})[/-](\d{1,2})',  # YYYY/MM/DD or YYYY-MM-DD
+                r'(\d{1,2}) de (\w+)',                 # "15 de setembro"
+                r'ontem',                              # yesterday
+                r'hoje',                               # today
+                r'anteontem'                           # day before yesterday
+            ]
+            
+            target_date = None
+            if 'ontem' in question_lower:
+                target_date = (date.today() - timedelta(days=1)).strftime('%Y-%m-%d')
+            elif 'hoje' in question_lower:
+                target_date = date.today().strftime('%Y-%m-%d')
+            elif 'anteontem' in question_lower:
+                target_date = (date.today() - timedelta(days=2)).strftime('%Y-%m-%d')
+            else:
+                # Try to extract specific dates
+                for pattern in date_patterns[:2]:  # DD/MM/YYYY and YYYY/MM/DD
+                    match = re.search(pattern, question)
+                    if match:
+                        if len(match.group(1)) == 4:  # YYYY format
+                            year, month, day = match.groups()
+                        else:  # DD format
+                            day, month, year = match.groups()
+                        try:
+                            target_date = f"{year}-{month.zfill(2)}-{day.zfill(2)}"
+                            break
+                        except:
+                            continue
+            
+            response_parts = []
+            
+            # SPECIFIC DATE QUERIES
+            if target_date:
+                # Query for specific date
+                date_query = f"""
+                    SELECT 
+                        day,
+                        resting_hr,
+                        steps,
+                        spo2,
+                        bedtime,
+                        wake_time,
+                        sleep_duration_hours
+                    FROM daily_health_summary
+                    WHERE user_name = '{current_user}' 
+                    AND day = date '{target_date}'
+                """
+                
+                date_df = con.execute(date_query).fetchdf()
+                
+                if not date_df.empty:
+                    row = date_df.iloc[0]
+                    response_parts.append(f"No dia {target_date}:")
+                    
+                    if pd.notna(row['resting_hr']):
+                        response_parts.append(f"• Batimento cardíaco em repouso: {row['resting_hr']} bpm")
+                    if pd.notna(row['steps']):
+                        response_parts.append(f"• Passos: {int(row['steps']):,}")
+                    if pd.notna(row['spo2']):
+                        response_parts.append(f"• Saturação de oxigénio: {row['spo2']}%")
+                    if pd.notna(row['sleep_duration_hours']):
+                        response_parts.append(f"• Horas de sono: {row['sleep_duration_hours']}h")
+                    if pd.notna(row['bedtime']) and pd.notna(row['wake_time']):
+                        response_parts.append(f"• Horário: dormiste às {row['bedtime']}, acordaste às {row['wake_time']}")
+                
+                # Check workouts for that date
+                workout_query = f"""
+                    SELECT type, duration_minutes, distance_km, name
+                    FROM workouts
+                    WHERE user_name = '{current_user}' 
+                    AND date = date '{target_date}'
+                """
+                workout_df = con.execute(workout_query).fetchdf()
+                
+                if not workout_df.empty:
+                    response_parts.append("• Treinos:")
+                    for _, workout in workout_df.iterrows():
+                        workout_info = f"  - {workout['type']}: {workout['duration_minutes']} min"
+                        if pd.notna(workout['distance_km']) and workout['distance_km'] > 0:
+                            workout_info += f", {workout['distance_km']} km"
+                        if pd.notna(workout['name']):
+                            workout_info += f" ({workout['name']})"
+                        response_parts.append(workout_info)
+                
+                if date_df.empty and workout_df.empty:
+                    response_parts.append(f"Não há dados registados para {target_date}")
+            
+            # MAXIMUM/MINIMUM QUERIES - ALWAYS check these patterns first
+            if any(word in question_lower for word in ['máximo', 'máx', 'maior', 'melhor', 'recorde', 'mais', 'grande', 'alto']):
+                if any(word in question_lower for word in ['sono', 'dormi', 'horas', 'sleep']):
+                    max_query = f"""
+                        SELECT 
+                            sleep_duration_hours as max_value,
+                            day as max_date
+                        FROM daily_health_summary
+                        WHERE user_name = '{current_user}' 
+                        AND sleep_duration_hours IS NOT NULL
+                        ORDER BY sleep_duration_hours DESC
+                        LIMIT 1
+                    """
+                    result = con.execute(max_query).fetchdf()
+                    if not result.empty:
+                        response_parts.append(f"O máximo de horas que dormiste foi {result.iloc[0]['max_value']}h no dia {result.iloc[0]['max_date']}")
+                
+                elif any(word in question_lower for word in ['passos', 'caminh', 'steps', 'andei', 'andar']):
+                    max_query = f"""
+                        SELECT 
+                            steps as max_value,
+                            day as max_date
+                        FROM daily_health_summary
+                        WHERE user_name = '{current_user}' 
+                        AND steps IS NOT NULL
+                        ORDER BY steps DESC
+                        LIMIT 1
+                    """
+                    result = con.execute(max_query).fetchdf()
+                    if not result.empty:
+                        response_parts.append(f"O máximo de passos foi {int(result.iloc[0]['max_value']):,} no dia {result.iloc[0]['max_date']}")
+                
+                elif any(word in question_lower for word in ['batimento', 'cardíaco', 'coração', 'bpm', 'heart']):
+                    max_query = f"""
+                        SELECT 
+                            resting_hr as max_value,
+                            day as max_date
+                        FROM daily_health_summary
+                        WHERE user_name = '{current_user}' 
+                        AND resting_hr IS NOT NULL
+                        ORDER BY resting_hr DESC
+                        LIMIT 1
+                    """
+                    result = con.execute(max_query).fetchdf()
+                    if not result.empty:
+                        response_parts.append(f"O batimento cardíaco mais alto em repouso foi {result.iloc[0]['max_value']} bpm no dia {result.iloc[0]['max_date']}")
+                
+                elif any(word in question_lower for word in ['treino', 'exercício', 'workout', 'atividade']):
+                    max_query = f"""
+                        SELECT 
+                            duration_minutes as max_value,
+                            date as max_date,
+                            type,
+                            name
+                        FROM workouts
+                        WHERE user_name = '{current_user}'
+                        ORDER BY duration_minutes DESC
+                        LIMIT 1
+                    """
+                    result = con.execute(max_query).fetchdf()
+                    if not result.empty:
+                        row = result.iloc[0]
+                        workout_name = f" ({row['name']})" if pd.notna(row['name']) else ""
+                        response_parts.append(f"O treino mais longo foi {row['max_value']} minutos de {row['type']}{workout_name} no dia {row['max_date']}")
+                
+                # If no specific metric found, show all maximums
+                if not response_parts:
+                    all_max_query = f"""
+                        SELECT 
+                            'Sono' as metric,
+                            MAX(sleep_duration_hours) as max_value,
+                            (SELECT day FROM daily_health_summary d2 WHERE d2.user_name = '{current_user}' AND d2.sleep_duration_hours = MAX(d1.sleep_duration_hours) LIMIT 1) as max_date,
+                            'horas' as unit
+                        FROM daily_health_summary d1 WHERE user_name = '{current_user}' AND sleep_duration_hours IS NOT NULL
+                        UNION ALL
+                        SELECT 
+                            'Passos' as metric,
+                            MAX(steps) as max_value,
+                            (SELECT day FROM daily_health_summary d2 WHERE d2.user_name = '{current_user}' AND d2.steps = MAX(d1.steps) LIMIT 1) as max_date,
+                            'passos' as unit
+                        FROM daily_health_summary d1 WHERE user_name = '{current_user}' AND steps IS NOT NULL
+                        UNION ALL
+                        SELECT 
+                            'Batimento Cardíaco' as metric,
+                            MAX(resting_hr) as max_value,
+                            (SELECT day FROM daily_health_summary d2 WHERE d2.user_name = '{current_user}' AND d2.resting_hr = MAX(d1.resting_hr) LIMIT 1) as max_date,
+                            'bpm' as unit
+                        FROM daily_health_summary d1 WHERE user_name = '{current_user}' AND resting_hr IS NOT NULL
+                    """
+                    result = con.execute(all_max_query).fetchdf()
+                    if not result.empty:
+                        response_parts.append("Teus recordes pessoais:")
+                        for _, row in result.iterrows():
+                            if row['metric'] == 'Passos':
+                                response_parts.append(f"• {row['metric']}: {int(row['max_value']):,} {row['unit']} ({row['max_date']})")
+                            else:
+                                response_parts.append(f"• {row['metric']}: {row['max_value']} {row['unit']} ({row['max_date']})")
+            
+            # MINIMUM QUERIES  
+            elif any(word in question_lower for word in ['mínimo', 'mín', 'menor', 'pior', 'baixo']):
+                if any(word in question_lower for word in ['sono', 'dormi', 'horas']):
+                    min_query = f"""
+                        SELECT 
+                            MIN(sleep_duration_hours) as min_value,
+                            day as min_date
+                        FROM daily_health_summary
+                        WHERE user_name = '{current_user}' 
+                        AND sleep_duration_hours IS NOT NULL
+                        ORDER BY sleep_duration_hours ASC
+                        LIMIT 1
+                    """
+                    result = con.execute(min_query).fetchdf()
+                    if not result.empty:
+                        response_parts.append(f"O mínimo de horas que dormiste foi {result.iloc[0]['min_value']}h no dia {result.iloc[0]['min_date']}")
+                
+                elif any(word in question_lower for word in ['passos', 'caminh']):
+                    min_query = f"""
+                        SELECT 
+                            MIN(steps) as min_value,
+                            day as min_date
+                        FROM daily_health_summary
+                        WHERE user_name = '{current_user}' 
+                        AND steps IS NOT NULL
+                        ORDER BY steps ASC
+                        LIMIT 1
+                    """
+                    result = con.execute(min_query).fetchdf()
+                    if not result.empty:
+                        response_parts.append(f"O mínimo de passos foi {int(result.iloc[0]['min_value']):,} no dia {result.iloc[0]['min_date']}")
+            
+            # WEEKLY/MONTHLY PATTERNS
+            elif any(word in question_lower for word in ['semana', 'mês', 'tendência']):
+                if any(word in question_lower for word in ['sono', 'dormi']):
+                    weekly_query = f"""
+                        SELECT 
+                            EXTRACT(DOW FROM day) as day_of_week,
+                            ROUND(AVG(sleep_duration_hours), 1) as avg_sleep
+                        FROM daily_health_summary
+                        WHERE user_name = '{current_user}' 
+                        AND sleep_duration_hours IS NOT NULL
+                        AND day >= date '{date.today() - timedelta(days=30)}'
+                        GROUP BY EXTRACT(DOW FROM day)
+                        ORDER BY day_of_week
+                    """
+                    result = con.execute(weekly_query).fetchdf()
+                    if not result.empty:
+                        days = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
+                        response_parts.append("Padrão de sono por dia da semana:")
+                        for _, row in result.iterrows():
+                            day_name = days[int(row['day_of_week'])]
+                            response_parts.append(f"• {day_name}: {row['avg_sleep']}h em média")
+            
+            # RECENT TRENDS (last 7 days)
+            elif any(word in question_lower for word in ['últimos', 'recente', 'esta semana']):
+                recent_query = f"""
+                    SELECT 
+                        day,
+                        resting_hr,
+                        steps,
+                        sleep_duration_hours
+                    FROM daily_health_summary
+                    WHERE user_name = '{current_user}' 
+                    AND day >= date '{date.today() - timedelta(days=7)}'
+                    ORDER BY day DESC
+                """
+                result = con.execute(recent_query).fetchdf()
+                if not result.empty:
+                    response_parts.append("Últimos 7 dias:")
+                    for _, row in result.iterrows():
+                        day_info = f"• {row['day']}: "
+                        details = []
+                        if pd.notna(row['steps']):
+                            details.append(f"{int(row['steps']):,} passos")
+                        if pd.notna(row['sleep_duration_hours']):
+                            details.append(f"{row['sleep_duration_hours']}h sono")
+                        if pd.notna(row['resting_hr']):
+                            details.append(f"{row['resting_hr']} bpm")
+                        
+                        day_info += ", ".join(details) if details else "sem dados"
+                        response_parts.append(day_info)
+            
+            con.close()
+            
+            # FALLBACK: If no response yet but question contains steps/passos keywords
+            if not response_parts and any(word in question_lower for word in ['passos', 'steps', 'caminh', 'andei', 'andar']):
+                # Re-connect and get recent steps data
+                con = duckdb.connect(db_path, read_only=True)
+                steps_query = f"""
+                    SELECT 
+                        day,
+                        steps
+                    FROM daily_health_summary
+                    WHERE user_name = '{current_user}' 
+                    AND steps IS NOT NULL
+                    ORDER BY day DESC
+                    LIMIT 7
+                """
+                result = con.execute(steps_query).fetchdf()
+                con.close()
+                
+                if not result.empty:
+                    if 'ontem' in question_lower or 'último' in question_lower:
+                        # Get yesterday or last day data
+                        latest_row = result.iloc[0]
+                        response_parts.append(f"Ontem ({latest_row['day']}) dei {int(latest_row['steps']):,} passos")
+                    else:
+                        # Show recent days
+                        response_parts.append("Passos nos últimos dias:")
+                        for _, row in result.iterrows():
+                            response_parts.append(f"• {row['day']}: {int(row['steps']):,} passos")
+            
+            if not response_parts:
+                return f"Não consegui interpretar a pergunta '{question}'. Podes perguntar sobre dias específicos, máximos/mínimos, ou tendências dos teus dados de saúde."
+            
+            return "\n".join(response_parts)
+            
+        except Exception as e:
+            return f"Erro ao processar a pergunta ({str(e)}). Tenta reformular ou ser mais específico."
+
+    tool = Tool(
+        name="universal_health_query",
+        description=(
+            "TOOL PRINCIPAL para TODOS os dados de saúde pessoais. Use SEMPRE para: "
+            "passos (ontem, hoje, últimos dias), sono, batimentos cardíacos, SpO2, "
+            "máximos, mínimos, recordes, dados específicos de datas, tendências. "
+            "Exemplos: 'passos ontem', 'sono nos últimos 5 dias', 'máximo de passos', "
+            "'dados do dia X'. NUNCA responda sem usar esta tool para dados pessoais."
+        ),
+        func=_universal_health_query,
+    )
+
+    return tool
+
+
+# --------------------------------------------------------
+# Web Search Tool
 # --------------------------------------------------------
 
 def create_web_search_tool() -> Tool:
@@ -62,7 +407,7 @@ def create_web_search_tool() -> Tool:
 
 
 # --------------------------------------------------------
-# ❤️ Health / Lifestyle Tool
+# Health / Lifestyle Tool
 # --------------------------------------------------------
 
 def create_health_tool(user_name: str = None) -> Tool:
@@ -321,6 +666,7 @@ def get_all_tools(user_name: str = None) -> list[Tool]:
     """Retorna todas as tools disponíveis para o agent."""
     return [
         create_web_search_tool(),
-        create_health_tool(user_name),     # tool de saúde abrangente (inclui sono, passos, etc.)
-        create_workout_tool(user_name),    # tool de treinos com suporte a utilizador específico
+        create_universal_health_query_tool(user_name), # tool UNIVERSAL para qualquer pergunta específica
+        create_health_tool(user_name),                  # tool de saúde abrangente (resumos)
+        create_workout_tool(user_name),                 # tool de treinos (resumos)
     ]

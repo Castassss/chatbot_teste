@@ -54,8 +54,8 @@ Final Answer: a resposta final à pergunta original
 IMPORTANTE: 
 - Se consegues responder com o contexto fornecido, responde diretamente (Final Answer)
 - Só usa web_search se realmente precisares de informação externa
-- Para perguntas sobre SAÚDE (batimentos cardíacos, passos, saturação oxigénio), usa health_summary
-- Para perguntas sobre DESPORTO, TREINO, EXERCÍCIO, ATIVIDADE FÍSICA, usa workout_summary
+- Para perguntas sobre SONO, BATIMENTOS CARDÍACOS (BPM), PASSOS, CALORIAS, SATURAÇÃO DE OXIGÉNIO ou qualquer outro dado de saúde, usa universal_health_query
+- Para perguntas sobre DESPORTO, TREINO, EXERCÍCIO ou ATIVIDADE FÍSICA, usa workout_summary
 - Se a pergunta for sobre bem-estar geral, podes usar ambas as ferramentas
 - Quando usares as ferramentas, integra a informação naturalmente na resposta SEM aspas
 - Sê conciso e objetivo, não divagues
@@ -83,6 +83,20 @@ Question: {input}
     def query_with_agent(self, context: str, user_input: str) -> str:
         """Executa uma query usando o agent com tools"""
         try:
+            # 🔍 (1) Deteção automática do tipo de pergunta
+            lower_input = user_input.lower()
+            if any(word in lower_input for word in ["sono", "bpm", "batimentos", "passos", "calorias", "oxigénio"]):
+                default_tool_hint = "universal_health_query"
+            elif any(word in lower_input for word in ["treino", "exercício", "desporto", "atividade física", "corrida"]):
+                default_tool_hint = "workout_summary"
+            else:
+                default_tool_hint = None
+
+            # (2) Se houver sugestão, adiciona ao input para orientar o agente
+            if default_tool_hint:
+                user_input = f"(Sugestão de tool: {default_tool_hint}) " + user_input
+
+            # (3) Invoca o agent executor normalmente
             agent_executor = self._get_agent_executor()
             response = agent_executor.invoke({
                 "context": context,
@@ -90,21 +104,22 @@ Question: {input}
             })
             
             output = response.get("output", "")
-            
-            # Se atingiu limite, gera resposta direta
+
+            # (4) Caso o agent atinja o limite de iterações ou falhe
             if not output or "iteration limit" in output.lower():
                 print("[AVISO] Agent atingiu limite. Gerando resposta direta...")
                 llm = self._get_llm()
                 prompt = f"{context}\n\nPergunta: {user_input}\n\nResposta:"
                 direct_response = llm.invoke(prompt)
                 return direct_response.content
-            
+
             return output
-            
+
         except Exception as e:
             print(f"[ERRO] Falha ao usar agent: {e}")
-            # Fallback para resposta direta
+            # Fallback para resposta direta se algo correr mal
             llm = self._get_llm()
             prompt = f"{context}\n\nPergunta: {user_input}\n\nResposta:"
             fallback_response = llm.invoke(prompt)
             return fallback_response.content
+
