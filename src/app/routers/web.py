@@ -26,14 +26,15 @@ def generate_profile_data(profiles):
 @web_router.get("/", response_class=HTMLResponse)
 def get_chat_page(db: Session = Depends(get_db)):
     profiles = get_all_profiles(db)
+    
     profile_data, profile_colors = generate_profile_data(profiles)
     
-    profile_options_html = ""
+    profile_cards_html = ""
     for profile_info in profile_data:
-        profile_options_html += f'''
-            <div class="sidebar-item profile-option" onclick="selectProfile('{profile_info['nome'].lower()}')">
-                <img src="https://ui-avatars.com/api/?name={profile_info['nome']}&background=404040&color=ffffff&size=32" alt="{profile_info['nome']}">
-                <span>{profile_info['nome']}</span>
+        profile_cards_html += f'''
+            <div class="profile-card" onclick="selectProfile('{profile_info['nome'].lower()}')">
+                <img src="https://ui-avatars.com/api/?name={profile_info['nome']}&background={profile_info['color']}&color=ffffff&size=200" alt="{profile_info['nome']}">
+                <h3>{profile_info['nome']}</h3>
             </div>'''
     
     profile_colors_js = str(profile_colors).replace("'", '"')
@@ -43,324 +44,626 @@ def get_chat_page(db: Session = Depends(get_db)):
     <html>
     <head>
         <title>Digital Twin Chat</title>
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
         <style>
+            @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&family=Roboto:wght@300;400;500;700&display=swap');
+            
+            .theme-cyberpunk {
+                --primary-color: #00fff2;
+                --secondary-color: #7700ff;
+                --accent-color: #ff00d4;
+                --background-dark: #0a0a1f;
+                --gradient-bg: linear-gradient(-45deg, #0a0a1f, #1a0b2e, #170b35, #0a0a1f);
+                --card-bg: rgba(10, 10, 31, 0.6);
+                --glow-color: rgba(0, 255, 242, 0.5);
+            }
+
+            .theme-sunset {
+                --primary-color: #ff6b6b;
+                --secondary-color: #ffd93d;
+                --accent-color: #ff8e3c;
+                --background-dark: #2d142c;
+                --gradient-bg: linear-gradient(-45deg, #2d142c, #4b1818, #662211, #2d142c);
+                --card-bg: rgba(45, 20, 44, 0.6);
+                --glow-color: rgba(255, 107, 107, 0.5);
+            }
+
+            .theme-aurora {
+                --primary-color: #a6ff00;
+                --secondary-color: #00ff88;
+                --accent-color: #00ffcc;
+                --background-dark: #001f3f;
+                --gradient-bg: linear-gradient(-45deg, #001f3f, #003366, #004080, #001f3f);
+                --card-bg: rgba(0, 31, 63, 0.6);
+                --glow-color: rgba(166, 255, 0, 0.5);
+            }
+
+            .theme-quantum {
+                --primary-color: #9d00ff;
+                --secondary-color: #ff00ff;
+                --accent-color: #00ffff;
+                --background-dark: #13001a;
+                --gradient-bg: linear-gradient(-45deg, #13001a, #2d0a3b, #380d4a, #13001a);
+                --card-bg: rgba(19, 0, 26, 0.6);
+                --glow-color: rgba(157, 0, 255, 0.5);
+            }
+
+            .theme-fusion {
+                --primary-color: #ff3864;
+                --secondary-color: #ffffff;
+                --accent-color: #2de2e6;
+                --background-dark: #261447;
+                --gradient-bg: linear-gradient(-45deg, #261447, #3b1b6b, #442359, #261447);
+                --card-bg: rgba(38, 20, 71, 0.6);
+                --glow-color: rgba(255, 56, 100, 0.5);
+            }
+
             :root {
-                --text-primary: #ECECF1;
-                --text-secondary: #7F7F7F;
-                --background-primary: #343541;
-                --background-secondary: #202123;
-                --background-hover: #2A2B32;
-                --border-color: #4E4F60;
-                --button-primary: #40414F;
-                --chat-background: #343541;
-                --message-user-bg: #343541;
-                --message-bot-bg: #444654;
+                --text-light: #ffffff;
+                --text-dark: #333333;
+                --transition-speed: 0.3s;
             }
 
             * {
                 margin: 0;
                 padding: 0;
                 box-sizing: border-box;
-                font-family: 'Inter', sans-serif;
+            }
+
+            .theme-switcher {
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                z-index: 1000;
+                display: flex;
+                gap: 15px;
+                background: rgba(0, 0, 0, 0.3);
+                padding: 10px;
+                border-radius: 30px;
+                backdrop-filter: blur(10px);
+                border: 1px solid rgba(255, 255, 255, 0.1);
+            }
+
+            .theme-button {
+                width: 45px;
+                height: 45px;
+                border-radius: 50%;
+                border: 3px solid rgba(255, 255, 255, 0.2);
+                cursor: pointer;
+                transition: all var(--transition-speed);
+                position: relative;
+                overflow: hidden;
+                box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+            }
+
+            .theme-button::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: inherit;
+                filter: brightness(1.2);
+                opacity: 0;
+                transition: opacity var(--transition-speed);
+            }
+
+            .theme-button:hover {
+                transform: scale(1.1);
+                box-shadow: 0 0 15px var(--glow-color);
+            }
+
+            .theme-button:hover::before {
+                opacity: 1;
+            }
+
+            .theme-button.active {
+                border-color: var(--primary-color);
+                box-shadow: 0 0 20px var(--glow-color);
+            }
+
+            .theme-cyberpunk-btn {
+                background: linear-gradient(45deg, #00fff2, #7700ff);
+            }
+
+            .theme-sunset-btn {
+                background: linear-gradient(45deg, #ff6b6b, #ffd93d);
+            }
+
+            .theme-aurora-btn {
+                background: linear-gradient(45deg, #a6ff00, #00ffcc);
+            }
+
+            .theme-quantum-btn {
+                background: linear-gradient(45deg, #9d00ff, #00ffff);
+            }
+
+            .theme-fusion-btn {
+                background: linear-gradient(45deg, #ff3864, #2de2e6);
+            }
+
+            @keyframes gradientBG {
+                0% { background-position: 0% 50%; }
+                50% { background-position: 100% 50%; }
+                100% { background-position: 0% 50%; }
+            }
+
+            @keyframes pulse {
+                0% { box-shadow: 0 0 0 0 var(--glow-color); }
+                70% { box-shadow: 0 0 20px 10px rgba(0, 255, 242, 0); }
+                100% { box-shadow: 0 0 0 0 rgba(0, 255, 242, 0); }
             }
 
             body {
-                background: var(--background-primary);
-                color: var(--text-primary);
-            }
-
-            .app-container {
-                display: flex;
-                height: 100vh;
-            }
-
-            .sidebar {
-                width: 260px;
-                background: var(--background-secondary);
+                font-family: 'Orbitron', 'Roboto', sans-serif;
+                background: var(--gradient-bg);
+                background-size: 400% 400%;
+                animation: gradientBG 15s ease infinite;
+                color: var(--text-light);
+                min-height: 100vh;
                 display: flex;
                 flex-direction: column;
-                height: 100vh;
             }
 
-            .sidebar-header {
-                padding: 12px;
-                border-bottom: 1px solid var(--border-color);
+            .container {
+                max-width: 1200px;
+                margin: 0 auto;
+                padding: 20px;
+                position: relative;
             }
 
-            .new-chat-btn {
+            .header {
+                background: rgba(10, 10, 31, 0.8);
+                backdrop-filter: blur(10px);
+                padding: 20px 0;
+                position: fixed;
                 width: 100%;
-                padding: 12px;
-                background: transparent;
-                border: 1px solid var(--border-color);
-                color: var(--text-primary);
-                border-radius: 6px;
-                font-size: 14px;
+                top: 0;
+                z-index: 100;
+                border-bottom: 1px solid rgba(0, 255, 242, 0.2);
+                box-shadow: 0 0 20px rgba(0, 255, 242, 0.2);
+            }
+
+            .header h1 {
+                color: var(--text-light);
+                text-align: center;
+                font-size: 2.5em;
+                font-weight: 700;
+                letter-spacing: 3px;
+                margin: 0;
+                text-transform: uppercase;
+                background: linear-gradient(45deg, var(--primary-color), var(--accent-color));
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+                animation: pulse 2s infinite;
+            }
+
+            .back-button {
+                position: fixed;
+                top: 20px;
+                left: 20px;
+                z-index: 1000;
+                background: rgba(0, 255, 242, 0.1);
+                border: 1px solid var(--primary-color);
+                color: var(--primary-color);
+                padding: 10px 20px;
+                border-radius: 20px;
                 cursor: pointer;
-                display: flex;
-                align-items: center;
-                gap: 12px;
-                transition: background 0.2s;
+                font-family: 'Orbitron', sans-serif;
+                font-size: 14px;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+                transition: all var(--transition-speed);
+                backdrop-filter: blur(10px);
             }
 
-            .new-chat-btn:hover {
-                background: var(--background-hover);
+            .back-button:hover {
+                background: var(--primary-color);
+                color: var(--background-dark);
+                box-shadow: 0 0 20px var(--glow-color);
+                transform: scale(1.05);
             }
 
-            .sidebar-nav {
-                padding: 12px;
-                flex-grow: 1;
-                overflow-y: auto;
+            .back-button svg {
+                width: 16px;
+                height: 16px;
+                margin-right: 8px;
+                vertical-align: middle;
             }
 
-            .nav-section {
+            .profile-selection {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+                gap: 30px;
+                padding: 120px 20px;
+                max-width: 1200px;
+                margin: 0 auto;
+            }
+
+            @keyframes cardHover {
+                0% { transform: translateY(0) scale(1); }
+                100% { transform: translateY(-10px) scale(1.02); }
+            }
+
+            .profile-card {
+                background: var(--card-bg);
+                border-radius: 20px;
+                padding: 30px;
+                text-align: center;
+                cursor: pointer;
+                transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+                border: 1px solid rgba(0, 255, 242, 0.2);
+                backdrop-filter: blur(10px);
+                position: relative;
+                overflow: hidden;
+            }
+
+            .profile-card::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: linear-gradient(45deg, 
+                    transparent 0%, 
+                    rgba(0, 255, 242, 0.1) 50%, 
+                    transparent 100%);
+                transform: translateX(-100%);
+                transition: transform 0.5s;
+            }
+
+            .profile-card:hover {
+                animation: cardHover 0.5s forwards;
+                border-color: var(--primary-color);
+                box-shadow: 0 0 30px var(--glow-color);
+            }
+
+            .profile-card:hover::before {
+                transform: translateX(100%);
+            }
+
+            .profile-card img {
+                width: 150px;
+                height: 150px;
+                border-radius: 50%;
                 margin-bottom: 20px;
+                border: 3px solid transparent;
+                background: linear-gradient(45deg, var(--primary-color), var(--accent-color));
+                padding: 3px;
+                transition: all var(--transition-speed);
             }
 
-            .nav-title {
-                font-size: 12px;
-                color: var(--text-secondary);
-                padding: 0 12px;
-                margin-bottom: 8px;
+            .profile-card:hover img {
+                transform: scale(1.1) rotate(5deg);
+                box-shadow: 0 0 30px var(--glow-color);
             }
 
-            .sidebar-item {
-                display: flex;
-                align-items: center;
-                gap: 12px;
-                padding: 12px;
-                border-radius: 6px;
-                cursor: pointer;
-                color: var(--text-primary);
-                font-size: 14px;
-                transition: background 0.2s;
+            .profile-card h3 {
+                color: var(--text-light);
+                margin-bottom: 10px;
+                font-size: 1.8em;
+                font-weight: 700;
+                letter-spacing: 2px;
+                background: linear-gradient(45deg, var(--primary-color), var(--accent-color));
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+                text-transform: uppercase;
             }
 
-            .sidebar-item:hover {
-                background: var(--background-hover);
+            .profile-description {
+                color: var(--text-light);
+                opacity: 0.8;
+                font-size: 1em;
+                margin-top: 10px;
+                font-family: 'Roboto', sans-serif;
+                transition: all var(--transition-speed);
             }
 
-            .sidebar-item.active {
-                background: var(--button-primary);
+            .profile-card:hover .profile-description {
+                opacity: 1;
+                transform: translateY(5px);
             }
 
-            .main-content {
-                flex-grow: 1;
-                display: flex;
-                flex-direction: column;
+            .chat-interface {
+                display: none;
+                padding-top: 80px;
+                height: 100vh;
                 position: relative;
             }
 
             .chat-container {
-                max-width: 800px;
-                margin: 0 auto;
-                width: 100%;
-                height: 100vh;
                 display: flex;
                 flex-direction: column;
+                height: calc(100vh - 100px);
+                background: var(--card-bg);
+                border-radius: 20px;
+                overflow: hidden;
+                border: 1px solid rgba(0, 255, 242, 0.2);
+                backdrop-filter: blur(10px);
+                box-shadow: 0 0 30px rgba(0, 255, 242, 0.1);
+                margin: 0 20px;
             }
 
             .chat-messages {
                 flex-grow: 1;
                 overflow-y: auto;
-                padding: 0;
+                padding: 20px;
+                scrollbar-width: thin;
+                scrollbar-color: var(--primary-color) transparent;
+            }
+
+            .chat-messages::-webkit-scrollbar {
+                width: 6px;
+            }
+
+            .chat-messages::-webkit-scrollbar-track {
+                background: transparent;
+            }
+
+            .chat-messages::-webkit-scrollbar-thumb {
+                background-color: var(--primary-color);
+                border-radius: 3px;
+            }
+
+            @keyframes messageSlide {
+                from {
+                    opacity: 0;
+                    transform: translateY(30px) scale(0.9);
+                }
+                to {
+                    opacity: 1;
+                    transform: translateY(0) scale(1);
+                }
             }
 
             .message {
-                display: flex;
-                padding: 24px;
-                gap: 24px;
-                border-bottom: 1px solid var(--border-color);
+                margin-bottom: 20px;
+                opacity: 0;
+                animation: messageSlide 0.5s ease forwards;
             }
 
-            .message-avatar {
-                width: 28px;
-                height: 28px;
-                border-radius: 2px;
-                flex-shrink: 0;
+            .message.user {
+                text-align: right;
             }
 
             .message-content {
-                flex-grow: 1;
-                max-width: 700px;
-                margin: 0;
-                padding: 0;
-                line-height: 1.6;
-                font-size: 16px;
-            }
-
-            .chat-input-container {
-                position: fixed;
-                bottom: 0;
-                left: 260px;
-                right: 0;
-                padding: 24px;
-                background: linear-gradient(180deg, transparent, var(--background-primary) 40%);
-            }
-
-            .chat-input-wrapper {
-                max-width: 800px;
-                margin: 0 auto;
+                display: inline-block;
+                padding: 15px 25px;
+                border-radius: 20px;
+                max-width: 70%;
+                word-wrap: break-word;
+                font-family: 'Roboto', sans-serif;
                 position: relative;
-                background: var(--button-primary);
-                border: 1px solid var(--border-color);
-                border-radius: 12px;
-                box-shadow: 0 0 10px rgba(0,0,0,0.1);
+                overflow: hidden;
             }
 
-            .chat-input {
+            .message.bot .message-content {
+                background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+                color: var(--background-dark);
+                border-radius: 20px 20px 20px 5px;
+                box-shadow: 0 5px 15px rgba(0, 255, 242, 0.2);
+            }
+
+            .message.user .message-content {
+                background: linear-gradient(135deg, var(--secondary-color), var(--accent-color));
+                color: white;
+                border-radius: 20px 20px 5px 20px;
+                box-shadow: 0 5px 15px rgba(119, 0, 255, 0.2);
+            }
+
+            .message-content::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
                 width: 100%;
-                min-height: 52px;
-                max-height: 200px;
-                padding: 16px 40px 16px 16px;
-                background: transparent;
-                border: none;
-                color: var(--text-primary);
-                font-size: 16px;
-                line-height: 1.5;
-                resize: none;
+                height: 100%;
+                background: linear-gradient(45deg, 
+                    transparent 0%, 
+                    rgba(255, 255, 255, 0.1) 50%, 
+                    transparent 100%);
+                transform: translateX(-100%);
+                transition: transform 0.5s;
             }
 
-            .chat-input:focus {
+            .message:hover .message-content::before {
+                transform: translateX(100%);
+            }
+            .chat-input {
+                padding: 20px;
+                background: rgba(10, 10, 31, 0.8);
+                border-top: 1px solid rgba(0, 255, 242, 0.2);
+                position: relative;
+            }
+
+            .chat-input::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 1px;
+                background: linear-gradient(to right,
+                    transparent,
+                    var(--primary-color),
+                    var(--secondary-color),
+                    var(--accent-color),
+                    transparent
+                );
+            }
+
+            .input-group {
+                display: flex;
+                gap: 15px;
+                position: relative;
+                z-index: 1;
+            }
+
+            .chat-input textarea {
+                flex-grow: 1;
+                background: var(--card-bg);
+                border: 1px solid rgba(0, 255, 242, 0.2);
+                border-radius: 15px;
+                padding: 15px 20px;
+                color: var(--text-light);
+                font-size: 16px;
+                font-family: 'Roboto', sans-serif;
+                resize: none;
+                height: 50px;
+                transition: all var(--transition-speed);
+                backdrop-filter: blur(5px);
+            }
+
+            .chat-input textarea:focus {
                 outline: none;
+                border-color: var(--primary-color);
+                box-shadow: 0 0 20px rgba(0, 255, 242, 0.2);
+                background: rgba(10, 10, 31, 0.8);
             }
 
             .send-button {
-                position: absolute;
-                right: 8px;
-                bottom: 8px;
-                background: transparent;
+                background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
+                color: var(--background-dark);
                 border: none;
-                color: var(--text-primary);
-                padding: 4px;
+                border-radius: 15px;
+                padding: 0 30px;
                 cursor: pointer;
-                opacity: 0.7;
-                transition: opacity 0.2s;
+                transition: all var(--transition-speed);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-family: 'Orbitron', sans-serif;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+                font-weight: 500;
+                position: relative;
+                overflow: hidden;
+            }
+
+            .send-button::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: linear-gradient(45deg, 
+                    transparent 0%, 
+                    rgba(255, 255, 255, 0.2) 50%, 
+                    transparent 100%);
+                transform: translateX(-100%);
+                transition: transform 0.5s;
             }
 
             .send-button:hover {
-                opacity: 1;
+                transform: scale(1.05);
+                box-shadow: 0 0 20px var(--glow-color);
             }
 
-            .welcome-screen {
+            .send-button:hover::before {
+                transform: translateX(100%);
+            }
+
+            .profile-switcher {
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: rgba(255, 255, 255, 0.1);
+                backdrop-filter: blur(10px);
+                padding: 10px;
+                border-radius: 10px;
+                display: none;
+            }
+
+            .current-profile {
                 display: flex;
-                flex-direction: column;
                 align-items: center;
-                justify-content: center;
-                height: 100vh;
-                text-align: center;
-                padding: 0 24px;
-                max-width: 800px;
-                margin: 0 auto;
-            }
-
-            .welcome-title {
-                font-size: 32px;
-                font-weight: 600;
-                margin-bottom: 12px;
-                color: var(--text-primary);
-            }
-
-            .welcome-subtitle {
-                font-size: 16px;
-                color: var(--text-secondary);
-                margin-bottom: 48px;
-            }
-
-            .profiles-grid {
-                display: flex;
-                justify-content: center;
-                gap: 24px;
-                width: 100%;
-                max-width: 900px;
-            }
-
-            .profile-option {
-                flex: 0 0 200px;
-                padding: 24px;
-                border-radius: 8px;
+                gap: 10px;
                 cursor: pointer;
-                transition: background 0.2s;
-                text-align: center;
             }
 
-            .profile-option:hover {
-                background: var(--background-hover);
-            }
-
-            .profile-option img {
-                width: 64px;
-                height: 64px;
+            .current-profile img {
+                width: 30px;
+                height: 30px;
                 border-radius: 50%;
-                margin-bottom: 16px;
-            }
-
-            .profile-option span {
-                font-size: 16px;
-                font-weight: 500;
             }
 
             .typing-indicator {
-                padding: 24px;
                 display: none;
+                padding: 12px 20px;
+                background: rgba(255, 255, 255, 0.1);
+                border-radius: 20px;
+                margin-bottom: 20px;
+            }
+
+            .typing-indicator span {
+                display: inline-block;
+                width: 8px;
+                height: 8px;
+                background: var(--primary-color);
+                border-radius: 50%;
+                margin-right: 5px;
+                animation: typing 1s infinite;
+            }
+
+            .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+            .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+
+            @keyframes typing {
+                0%, 100% { transform: translateY(0); }
+                50% { transform: translateY(-5px); }
             }
         </style>
     </head>
-    <body>
-        <div class="app-container">
-            <div class="sidebar">
-                <div class="sidebar-header">
-                    <button class="new-chat-btn" onclick="startNewChat()">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
-                        </svg>
-                        Novo Chat
-                    </button>
-                </div>
+    <body class="theme-cyberpunk">
+        <div class="header">
+            <h1>Digital Twin Chat</h1>
+        </div>
 
-                <div class="sidebar-nav">
-                    <div class="nav-section">
-                        <div class="nav-title">Histórico de Chats</div>
-                        <div id="chatHistory">
-                            <!-- Chat history items will be added here -->
-                        </div>
-                    </div>
+        <div class="theme-switcher">
+            <button class="theme-button theme-cyberpunk-btn active" onclick="setTheme('cyberpunk')" title="Cyberpunk"></button>
+            <button class="theme-button theme-sunset-btn" onclick="setTheme('sunset')" title="Sunset"></button>
+            <button class="theme-button theme-aurora-btn" onclick="setTheme('aurora')" title="Aurora"></button>
+            <button class="theme-button theme-quantum-btn" onclick="setTheme('quantum')" title="Quantum"></button>
+            <button class="theme-button theme-fusion-btn" onclick="setTheme('fusion')" title="Fusion"></button>
+        </div>
 
-                    <div class="nav-section">
-                        <div class="nav-title">Digital Twins</div>
-                        """ + profile_options_html + """
-                    </div>
+        <button class="back-button" id="backButton" onclick="showProfileSelection()" style="display: none;">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+            </svg>
+            Mudar Perfil
+        </button>
+
+        <div class="profile-selection" id="profileSelection">
+            """ + profile_cards_html + """
+        </div>
+
+        <div class="chat-interface" id="chatInterface">
+            <div class="profile-switcher" id="profileSwitcher">
+                <div class="current-profile">
+                    <img id="currentProfileImg" src="" alt="Current Profile">
+                    <span id="currentProfileName"></span>
                 </div>
             </div>
 
-            <div class="main-content">
-                <div id="welcomeScreen" class="welcome-screen">
-                    <h1 class="welcome-title">Bem-vindo ao Digital Twin Chat</h1>
-                    <p class="welcome-subtitle">Selecione um Digital Twin para começar uma conversa</p>
-                    <div class="profiles-grid">
-                        """ + profile_options_html + """
+            <div class="chat-container">
+                <div class="chat-messages" id="chatMessages">
+                    <div class="typing-indicator">
+                        <span></span>
+                        <span></span>
+                        <span></span>
                     </div>
                 </div>
-
-                <div id="chatInterface" class="chat-container" style="display: none;">
-                    <div id="chatMessages" class="chat-messages">
-                        <!-- Messages will be added here -->
-                    </div>
-
-                    <div class="chat-input-container">
-                        <div class="chat-input-wrapper">
-                            <textarea 
-                                id="messageInput" 
-                                class="chat-input"
-                                placeholder="Envie uma mensagem..."
-                                rows="1"
-                                onkeydown="handleKeyPress(event)"></textarea>
-                            <button class="send-button" onclick="sendMessage()">
-                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <path d="M7 11L12 6L17 11M12 18V7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                                </svg>
-                            </button>
-                        </div>
+                <div class="chat-input">
+                    <div class="input-group">
+                        <textarea id="messageInput" placeholder="Escreve a tua mensagem aqui..." rows="1"></textarea>
+                        <button class="send-button" onclick="sendMessage()">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M2 21L23 12L2 3V10L17 12L2 14V21Z" fill="currentColor"/>
+                            </svg>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -368,68 +671,23 @@ def get_chat_page(db: Session = Depends(get_db)):
 
         <script>
             let currentProfile = null;
-            let chatHistory = [];
-
-            function startNewChat() {
-                document.getElementById('welcomeScreen').style.display = 'flex';
-                document.getElementById('chatInterface').style.display = 'none';
-                currentProfile = null;
-            }
-
-            function handleKeyPress(event) {
-                if (event.key === 'Enter' && !event.shiftKey) {
-                    event.preventDefault();
-                    sendMessage();
-                }
-            }
 
             function selectProfile(profile) {
                 currentProfile = profile;
-                document.getElementById('welcomeScreen').style.display = 'none';
-                document.getElementById('chatInterface').style.display = 'flex';
                 
-                // Update active profile in sidebar
-                document.querySelectorAll('.profile-option').forEach(el => {
-                    el.classList.toggle('active', el.querySelector('span').textContent.toLowerCase() === profile);
-                });
-
+                document.getElementById('profileSelection').style.display = 'none';
+                document.getElementById('chatInterface').style.display = 'block';
+                document.getElementById('backButton').style.display = 'block';
+                
+                const colors = window.profileColors || """ + profile_colors_js + """;
+                const bgColor = colors[profile.toLowerCase()] || '00fff2';
+                
+                const img = `https://ui-avatars.com/api/?name=${profile}&background=${bgColor}&color=0a0a1f`;
+                document.getElementById('currentProfileImg').src = img;
+                document.getElementById('currentProfileName').textContent = profile;
+                
                 resetChat();
-                addMessage('bot', `Olá! Eu sou o Digital Twin do ${profile}. Como posso ajudar?`);
-                addChatToHistory(profile);
-            }
-
-            function addChatToHistory(profile) {
-                const chatId = Date.now();
-                const chat = {
-                    id: chatId,
-                    profile: profile,
-                    timestamp: new Date()
-                };
-                
-                chatHistory.unshift(chat);
-                updateChatHistory();
-                
-                // Save to localStorage
-                localStorage.setItem('chatHistory', JSON.stringify(chatHistory));
-            }
-
-            function updateChatHistory() {
-                const historyContainer = document.getElementById('chatHistory');
-                historyContainer.innerHTML = chatHistory.map(chat => `
-                    <div class="chat-history-item" onclick="loadChat(${chat.id})">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/>
-                        </svg>
-                        Chat com ${chat.profile}
-                    </div>
-                `).join('');
-            }
-
-            function loadChat(chatId) {
-                const chat = chatHistory.find(c => c.id === chatId);
-                if (chat) {
-                    selectProfile(chat.profile);
-                }
+                addMessage('bot', `Olá! Chamo-me ${profile}. É um prazer estar aqui!`);
             }
 
             function addMessage(type, content) {
@@ -439,19 +697,10 @@ def get_chat_page(db: Session = Depends(get_db)):
                 const messageDiv = document.createElement('div');
                 messageDiv.className = `message ${type}`;
                 
-                const avatar = document.createElement('img');
-                avatar.className = 'message-avatar';
-                if (type === 'bot') {
-                    avatar.src = `https://ui-avatars.com/api/?name=${currentProfile}&background=404040&color=fff`;
-                } else {
-                    avatar.src = 'https://ui-avatars.com/api/?name=U&background=404040&color=fff';
-                }
-                
                 const messageContent = document.createElement('div');
                 messageContent.className = 'message-content';
                 messageContent.textContent = content;
                 
-                messageDiv.appendChild(avatar);
                 messageDiv.appendChild(messageContent);
                 
                 if (typingIndicator) {
@@ -564,13 +813,6 @@ def get_chat_page(db: Session = Depends(get_db)):
                 
                 // Define profileColors globalmente
                 window.profileColors = """ + profile_colors_js + """;
-                
-                // Load chat history from localStorage
-                const savedHistory = localStorage.getItem('chatHistory');
-                if (savedHistory) {
-                    chatHistory = JSON.parse(savedHistory);
-                    updateChatHistory();
-                }
             });
         </script>
     </body>
