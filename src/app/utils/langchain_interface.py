@@ -35,45 +35,47 @@ class LangChainGeminiInterface:
         if self._agent_executor is None and self.tools:
             llm = self._get_llm()
             
-            # Template para o ReAct agent
+            # Template para o ReAct agent atualizado
             agent_template = """Responde à seguinte pergunta da melhor forma possível. Tens acesso às seguintes tools:
 
-            {tools}
+{tools}
 
-            Usa o seguinte formato:
+Usa o seguinte formato:
 
-            Question: a pergunta de entrada que tens de responder
-            Thought: deves sempre pensar sobre o que fazer
-            Action: a ação a tomar, deve ser uma de [{tool_names}]
-            Action Input: o input para a ação
-            Observation: o resultado da ação
-            ... (podes repetir Thought/Action/Action Input/Observation se necessário, mas tenta ser eficiente)
-            Thought: Agora sei a resposta final
-            Final Answer: a resposta final à pergunta original
+Question: a pergunta de entrada que tens de responder
+Thought: deves sempre pensar sobre o que fazer
+Action: a ação a tomar, deve ser uma de [{tool_names}]
+Action Input: o input para a ação
+Observation: o resultado da ação
+... (podes repetir Thought/Action/Action Input/Observation se necessário, mas tenta ser eficiente)
+Thought: Agora sei a resposta final
+Final Answer: a resposta final à pergunta original
 
-            IMPORTANTE: 
-            - Se consegues responder com o contexto fornecido, responde diretamente (Final Answer)
-            - Só usa web_search se realmente precisares de informação externa
-            - Depois de 1-2 pesquisas, dá a Final Answer com o que conseguiste
-            - Sê conciso e objetivo, não divagues nem estendas desnecessariamente as respostas
-            - Quando usares informação da web_search, integra-a naturalmente na resposta SEM colocar aspas ou citações
-            - Nunca uses aspas quando incorporares informação da web_search na tua resposta
+IMPORTANTE: 
+- Se consegues responder com o contexto fornecido, responde diretamente (Final Answer)
+- Só usa web_search se realmente precisares de informação externa
+- Para perguntas sobre SAÚDE (batimentos cardíacos, passos, saturação oxigénio), usa health_summary
+- Para perguntas sobre DESPORTO, TREINO, EXERCÍCIO, ATIVIDADE FÍSICA, usa workout_summary
+- Se a pergunta for sobre bem-estar geral, podes usar ambas as ferramentas
+- Quando usares as ferramentas, integra a informação naturalmente na resposta SEM aspas
+- Sê conciso e objetivo, não divagues
+- Depois de usar as ferramentas relevantes, dá a Final Answer
 
-            Contexto da Pessoa:
-            {context}
+Contexto da Pessoa:
+{context}
 
-            Question: {input}
-            {agent_scratchpad}"""
+Question: {input}
+{agent_scratchpad}"""
 
             prompt = PromptTemplate.from_template(agent_template)
             agent = create_react_agent(llm, self.tools, prompt)
             self._agent_executor = AgentExecutor(
                 agent=agent, 
                 tools=self.tools, 
-                verbose=False,  # True - para mostrar o processo interno do agent para responder às queries
+                verbose=True,  # True - para mostrar o processo interno do agent
                 handle_parsing_errors=True,
-                max_iterations=10,
-                early_stopping_method="generate"
+                max_iterations=5,
+                return_intermediate_steps=False
             )
         
         return self._agent_executor
