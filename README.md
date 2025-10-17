@@ -8,7 +8,7 @@
 Chatbot em Python que simula um "digital twin" de uma pessoa com base nos dados do perfil dessa pessoa. O projeto utiliza FastAPI, PostgreSQL e integração com Google Gemini AI.
 
 
-## 🏗️ Estrutura do Projeto
+## Estrutura do Projeto
 
 ```text
 .
@@ -70,9 +70,9 @@ Chatbot em Python que simula um "digital twin" de uma pessoa com base nos dados 
     └── test_endpoint_profiles.py
 ```
 
-## 🚀 Opções de Execução
+## Opções de Execução
 
-### 🐳 Opção 1: Docker (Recomendado)
+### Opção 1: Docker (Recomendado)
 
 **Executar com Docker Compose:**
 ```bash
@@ -83,9 +83,9 @@ docker-compose up --build
 - **Interface Web**: http://localhost:8000/web
 - **Documentação da API**: http://localhost:8000/docs
 
-> 📖 Para instruções detalhadas sobre Docker, consulte [DOCKER_GUIDE.md](DOCKER_GUIDE.md)
+> Para instruções detalhadas sobre Docker, consulte [DOCKER_GUIDE.md](DOCKER_GUIDE.md)
 
-### 🐍 Opção 2: Desenvolvimento Local
+### Opção 2: Desenvolvimento Local
 
 ## Requisitos
 - **Python** 3.9+
@@ -97,7 +97,7 @@ docker-compose up --build
 poetry install
 ```
 
-### 2. 🗄️ Configurar Base de Dados PostgreSQL
+### 2. Configurar Base de Dados PostgreSQL
 
 **Antes de executar o projeto, é necessário configurar a base de dados:**
 
@@ -117,7 +117,7 @@ Este script irá automaticamente:
 
 **Nota:** Pode executar este comando várias vezes com segurança. Se a base de dados já existir, apenas verificará o estado.
 
-### 3. 🔑 Configurar API Key do Gemini
+### 3. Configurar API Key do Gemini
 
 **O arquivo `.env` já contém a configuração da API key do Gemini.**
 
