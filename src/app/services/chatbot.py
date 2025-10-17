@@ -9,8 +9,8 @@ from typing import List
 class DigitalTwinChatbot:
     def __init__(self, profile: ProfileBase, model: str = "gemini-2.5-flash"):
         self.profile = profile
-        # Usar sempre tools - o agent decide quando usar
-        tools = get_all_tools()
+        # Usar sempre tools - o agent decide quando usar, passando o nome do utilizador
+        tools = get_all_tools(user_name=profile.nome)
         self.llm_interface = LangChainGeminiInterface(model=model, tools=tools)
         self.prompts = DigitalTwinPrompts()
         # Armazenamento temporário de conversas por pessoa (em memória)
