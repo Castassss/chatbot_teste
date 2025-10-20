@@ -56,8 +56,14 @@ def create_universal_health_query_tool(user_name: str = None) -> Tool:
             if os.name == 'nt':  # Windows
                 project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
                 db_path = os.path.join(project_root, "digital_twin.duckdb")
-            else:  # Linux/Docker
-                db_path = "/data/digital_twin.duckdb"
+            else:  # Linux/Docker/Railway
+                db_path = "/app/digital_twin.duckdb"  # Railway path
+            
+            print(f"[DEBUG] Trying to connect to: {db_path}")
+            print(f"[DEBUG] File exists: {os.path.exists(db_path)}")
+            
+            if not os.path.exists(db_path):
+                return f"Base de dados não encontrada em: {db_path}"
             
             con = duckdb.connect(db_path, read_only=True)
             current_user = (user_name or "joao").lower()

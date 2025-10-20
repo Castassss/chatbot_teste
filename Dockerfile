@@ -36,6 +36,9 @@ COPY .env ./
 # Copy application code
 COPY . .
 
+# Copy DuckDB database file
+COPY digital_twin.duckdb ./digital_twin.duckdb
+
 # Fix line endings and make startup script executable
 RUN sed -i 's/\r$//' start.sh && chmod +x start.sh
 
